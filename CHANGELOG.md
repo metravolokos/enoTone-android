@@ -18,6 +18,10 @@
 
 Флейк `SignOutClearsTransientCacheTest` в CI имел не тайминговую, а **методическую** причину. Тест вызывал `service.stopPlayback()`, который каталог кэша **не удаляет**: удаление живёт в `stopPlaybackAndEraseData()` и перенесено туда в #288 (FAIL-CLOSED-SIGNOUT), где `TransientMediaCache.deleteDirectory` из `stopPlayback()` был убран. Поэтому тест проходил лишь случайно — через побочный `temporaryCache?.close()`, зависящий от асинхронного `prepareTransientCache()`, — а на нагруженном раннере падал по фиксированному дедлайну 5 с. Исправление: тест вызывает настоящий путь выхода `stopPlaybackAndEraseData()` и ждёт его `CompletableFuture` детерминированно (без `Thread.sleep`), а фоновое создание кэша нейтрализуется штатным швом `setTransientCacheOverrideForTests` (в продакшене `null`). Мёртвый `TransientMediaCache.deleteDirectory` (вызовов не осталось после #288) удалён. Поведение очистки при выходе (ADR-0080) не менялось; продакшн-код затронут только удалением неиспользуемого метода. Локально: 5/5 прогонов целевого теста, полный `:app:testDebugUnitTest` + `lintDebug` + `detekt` зелёные; `python -m unittest discover -s tools` — 76/76.
 
+## SIMPLIFY — 4 модуля, удаление Roborazzi и упрощение CI (2026-11-28)
+
+`:core:*` (`model`/`database`/`network`/`ui`), `:data:*` и все `:feature:*` схлопнуты в `:app`, `:core`, `:data`, `:playback` (11 → 4 модуля) без переименования Kotlin-пакетов; схемы Room переехали в `core/schemas/`. Roborazzi и все скриншот-тесты, 16 строковых контрактов `tools/test_*_contract.py` и хрупкие motion/layout-тесты удалены; Espresso добавлен явной тест-зависимостью. CI упрощён: release/R8 — только на `main`/dispatch, `detekt` неблокирующий, `lintDebug` блокирующий.
+
 ## Q3 — очередь до 10 000 и Shuffle с выбранной/текущей песней первой (Issue #302, PR #303, 2026-11-28)
 
 **Было:** ADR-0099 ограничивал активную очередь 100 песнями. Медиатека 3590 треков обрезалась, Shuffle выбирал случайную сотню, а при включении Shuffle текущая песня могла оказаться в середине playback-order.

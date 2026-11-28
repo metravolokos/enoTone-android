@@ -15,8 +15,6 @@ The project is developed by a Russian-speaking owner, so process documents, ADRs
 | [ARCHITECTURE](ARCHITECTURE.md) | Module structure, responsibilities, data flow |
 | [MODULE_MAP](MODULE_MAP.md) | Where each concern lives in the codebase |
 | [TESTING](TESTING.md) | Build checks, test layers, acceptance model |
-| [WORKFLOW](WORKFLOW.md) | GitHub process: issues, labels, branches, review, merge |
-| [QUEUE](QUEUE.md) | Current order of work — what to do next |
 | [STATUS](STATUS.md) | Current project state |
 | [KNOWN_ISSUES](KNOWN_ISSUES.md) | Known defects and accepted limitations |
 
@@ -25,12 +23,9 @@ The project is developed by a Russian-speaking owner, so process documents, ADRs
 | Document | Why |
 |---|---|
 | `docs/DECISIONS/ADR-*.md` (104 files) | Decision records are historical and immutable; they are superseded by new ADRs, never edited. Translation would risk drift. |
-| `docs/SCENARIOS.md` | 136 user scenarios with per-item acceptance evidence — internal tracking. |
-| `docs/REQUIREMENTS.md` | Requirement matrix with proof links per row — internal tracking. |
-| `docs/DEVLOG.md` | Development journal: session-level context for whoever continues the work. |
-| `docs/archive/*` | Historical snapshots. |
-| `docs/AUDIT_PROTOCOL.md`, `docs/REVIEW_REPORT_TEMPLATE.md` | Internal review process, used by the owner and agents. |
+| `docs/REDUCTION_REVIEWS.md`, `docs/DESIGN_PLAN.md` | Internal review and design-planning tracking. |
 | `docs/ORIGINAL_PROMPT_AllMusic_Player.md`, `docs/USER_SPEC_RU.md` | Original owner specifications — quoted sources, not maintained documents. |
+| `docs/archive/*` | Historical snapshots, including the former process documents (`WORKFLOW.md`, `QUEUE.md`, `AUDIT_PROTOCOL.md`, `REVIEW_REPORT_TEMPLATE.md`, `SCENARIOS.md`, `REQUIREMENTS.md`, `DEVLOG.md`). |
 
 ## Keeping the sets in sync
 

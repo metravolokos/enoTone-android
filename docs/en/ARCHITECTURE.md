@@ -15,25 +15,18 @@ The project is a multi-module Gradle build (Kotlin DSL). Module boundaries exist
 
 | Module | Responsibility |
 |---|---|
-| `:app` | Single Activity, navigation shell, ViewModels that bind features to the data layer, account lifecycle |
-| `:core:model` | Plain Kotlin models and ports with no Android dependencies (`AccountSignOutPort`, `AccountSession`) |
-| `:core:database` | Room entities, DAOs, migrations, exported schemas |
-| `:core:network` | WebDAV client, `NetworkMonitor`, HTTP ranges |
-| `:core:ui` | Design system: theme, colours, typography, reusable components |
-| `:data:library` | Catalogue loading, tag parsing, indexing sessions, grouping |
-| `:data:playlist` | Playlist and favourites persistence |
+| `:app` | Single Activity, navigation shell, screens, ViewModels that bind features to the data layer, account lifecycle |
+| `:core` | Plain Kotlin models and ports; Room entities/DAOs/migrations/exported schemas (`core/schemas/`); WebDAV client and `NetworkMonitor`; design system (theme, colours, components) |
+| `:data` | Catalogue loading, tag parsing, indexing sessions, grouping; playlist and favourites persistence |
 | `:playback` | Media3/MediaSession service, queue, transient cache, persistence |
-| `:feature:library` | Library screens: tracks, albums, artists, album artists |
-| `:feature:player` | Now Playing screen, queue sheet, error sheet |
-| `:feature:settings` | Settings, diagnostics sub-screen |
 
-Dependency direction is one-way: `:feature:*` → `:data:*` → `:core:*`. Features never depend on each other; `:app` wires them.
+Kotlin packages keep their historical names (`app.enotone.android`, `app.enotone.database`, `app.enotone.network`, `app.enotone.library`, `app.enotone.playlist`, `app.enotone.playback`) because the former submodules were merged without renaming packages. Dependency direction is one-way: `:app` → `:data`/`:playback` → `:core`; `:data` also depends on `:playback`.
 
 ## Layers
 
 **Presentation.** Compose screens are stateless where possible; state comes from ViewModels as a single immutable `UiState`. This keeps screenshot tests honest: the same state produces the same pixels.
 
-**Domain-ish.** `:core:model` holds decisions as pure functions with no Android imports. `LegacySignOutRecovery.decide()` and `AccountSignOut` are the clearest examples: they are testable on the JVM without Robolectric.
+**Domain-ish.** `:core` holds decisions as pure functions with no Android imports. `LegacySignOutRecovery.decide()` and `AccountSignOut` are the clearest examples: they are testable on the JVM without Robolectric.
 
 **Data.** Room is the single source of truth for the catalogue. The filesystem holds artwork masters and queue checkpoints; both are addressed by hashes, never by user-visible names.
 
@@ -45,14 +38,14 @@ Dependency direction is one-way: `:feature:*` → `:data:*` → `:core:*`. Featu
 WebDAV (Cloud.Mail.ru)
     │  PROPFIND Depth:1, Range GET
     ▼
-:core:network  ──►  :data:library  ──►  :core:database (Room)
-                          │                      │
-                          │  tags, grouping      │  catalogue
-                          ▼                      ▼
-                    :feature:library      :app ViewModels
-                                                 │
-                                                 ▼
-                                          Compose screens
+:core (network)  ──►  :data  ──►  :core (Room)
+                          │             │
+                          │  tags       │  catalogue
+                          ▼             ▼
+                        :app        :app ViewModels
+                                        │
+                                        ▼
+                                 Compose screens
 ```
 
 Playback has its own path: `:app` asks `:playback` to play a queue; Media3 streams through a `DataSource` that issues HTTP range requests, optionally backed by a transient LRU cache. Artwork is fetched separately and cached permanently on disk.

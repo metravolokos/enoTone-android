@@ -9,34 +9,27 @@
 
 ```mermaid
 flowchart TD
-  UI["app: Compose, AppNavigator, ViewModel"] --> Lib["data:library / feature:library"]
-  UI --> Player["feature:player / playback"]
-  UI --> Settings["feature:settings"]
-  Lib --> DB["core:database (Room v7)"]
-  Lib --> Net["core:network / WebDAV"]
+  UI["app: Compose, AppNavigator, ViewModel, экраны"] --> Lib["data: каталог, теги, плейлисты"]
+  UI --> Core["core: модель, Room v7, WebDAV, тема и компоненты v2"]
+  UI --> Player["playback: Media3 / очередь"]
+  Lib --> Core
+  Lib --> Player
   Player --> Audio["Media3 / WebDAV Range"]
-  Player --> DB
-  Settings --> Vault["Android Keystore (через app)"]
-  UI --> CoreUI["core:ui (Android v2)"]
+  UI --> Vault["Android Keystore (через app)"]
 ```
 
-Эта схема **логическая**, а не строгий список прямых Gradle-зависимостей. Реальные `include(...)` определяются `settings.gradle.kts`, точные точки входа — в [MODULE_MAP](MODULE_MAP.md).
+Эта схема **логическая**, а не строгий список прямых Gradle-зависимостей. Реальные `include(...)` определяются `settings.gradle.kts`: `:app`, `:core`, `:data`, `:playback`; точные точки входа — в [MODULE_MAP](MODULE_MAP.md).
 
 ## Подключённые модули
 
 | Модуль | Ответственность |
 |---|---|
-| `:app` | Activity, `AppContainer`, сервисные/Android-адаптеры, маршруты, оставшиеся resource-bound экраны, ViewModel и связывание компонентов |
-| `:core:model` | Общие модели и контракты без Android UI |
-| `:core:database` | Room v7, DAO, миграции и экспортируемые схемы |
-| `:core:network` | WebDAV PROPFIND и диагностика сетевого уровня |
-| `:core:ui` | Токены, тема и stateless-компоненты Android v2, снимки Roborazzi |
-| `:data:library` | Каталог, тег-парсер MP3/FLAC, Range-reader, группировка и индексирование |
-| `:data:playlist` | Хранилище плейлистов и «Избранного»; публичный UI отсутствует |
+| `:app` | Activity, `AppContainer`, сервисные/Android-адаптеры, маршруты, экраны, ViewModel и связывание компонентов |
+| `:core` | Общие модели и контракты; Room v7, DAO, миграции и схемы (`core/schemas/`); WebDAV PROPFIND и диагностика; токены, тема и stateless-компоненты Android v2 |
+| `:data` | Каталог, тег-парсер MP3/FLAC, Range-reader, группировка, индексирование; хранилище плейлистов и «Избранного» (публичного UI нет) |
 | `:playback` | MediaSessionService, ExoPlayer, WebDAV DataSource, временный кэш и очередь |
-| `:feature:library` | Выделенные из `app` компоненты медиатеки и обложек |
-| `:feature:player` | Компоненты экрана «Сейчас играет» |
-| `:feature:settings` | Отдельные возможности настроек и санитизация диагностики |
+
+Kotlin-пакеты сохраняют исторические имена (`app.enotone.android`, `app.enotone.database`, `app.enotone.network`, `app.enotone.library`, `app.enotone.playlist`, `app.enotone.playback`), потому что модули схлопнуты без переименования пакетов.
 
 Ранее планировавшиеся пустые `:core:common`, `:core:datastore`, `:data:source`, `:data:cache` и `:feature:ai` **не подключены**. Они не должны упоминаться как реализованные модули.
 
@@ -53,4 +46,4 @@ flowchart TD
 
 Единственный действующий источник дизайн-ресурсов/эталонов — [`design/`](../design/README.md) **в этом репозитории**; перенос ресурсов — только `design/tools/sync_android.py` ([ADR-0090](DECISIONS/ADR-0090-design-in-app-repo.md)). Визуальное руководство — [ADR-0084](DECISIONS/ADR-0084-android-v2-design-system.md); Graphite Material 3 (ADR-0073) и ранние концепции заменены.
 
-Проверки: JUnit, Robolectric/Compose UI, Roborazzi, detekt/ktlint, Room schema, контроль GMS и синхронизации дизайна ([TESTING](TESTING.md)). CI подтверждает только автоматические свойства; результат на устройстве — исключительно [SCENARIOS](SCENARIOS.md). Остаются отдельные вопросы унификации трёх сетевых стеков, работы на Windows, восстановления после ошибок и offline-функций ([KNOWN_ISSUES](KNOWN_ISSUES.md)).
+Проверки: JUnit, Robolectric/Compose UI, Roborazzi, detekt/ktlint, Room schema, контроль GMS и синхронизации дизайна ([TESTING](TESTING.md)). CI подтверждает только автоматические свойства; результат на устройстве — исключительно [SCENARIOS](archive/SCENARIOS.md). Остаются отдельные вопросы унификации трёх сетевых стеков, работы на Windows, восстановления после ошибок и offline-функций ([KNOWN_ISSUES](KNOWN_ISSUES.md)).

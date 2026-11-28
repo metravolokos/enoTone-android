@@ -1,8 +1,6 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
-    // Снимки экранов для сверки с макетами Android v2 (D3.1); только тесты, в APK не входит.
-    alias(libs.plugins.roborazzi)
 }
 android {
     namespace = "app.enotone.android"
@@ -91,15 +89,8 @@ kotlin {
     }
 }
 dependencies {
-    implementation(project(":core:ui"))
-    implementation(project(":core:model"))
-    implementation(project(":core:network"))
-    implementation(project(":core:database"))
-    implementation(project(":data:library"))
-    implementation(project(":data:playlist"))
-    implementation(project(":feature:library"))
-    implementation(project(":feature:player"))
-    implementation(project(":feature:settings"))
+    implementation(project(":core"))
+    implementation(project(":data"))
     implementation(project(":playback"))
     implementation(libs.media3.exoplayer)
     implementation(libs.media3.session)
@@ -114,10 +105,9 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.coroutines.test)
     testImplementation(libs.robolectric)
-    testImplementation(libs.roborazzi.core)
-    testImplementation(libs.roborazzi.compose)
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.androidx.test.junit)
+    testImplementation(libs.androidx.test.espresso.core)
     testImplementation(platform(libs.compose.bom))
     testImplementation(libs.compose.ui.test.junit4)
     debugImplementation(libs.compose.ui.test.manifest)

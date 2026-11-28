@@ -2,7 +2,6 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
-    <ID>ComplexCondition:PersistedQueueState.kt$QueueStateCodec$layout.version != VERSION || ids.isEmpty() || ids.size &gt; PlaybackQueue.MAX_TRACKS || ids.any { !hash.matches(it) } || ids.toSet().size != ids.size || !hash.matches(layout.sourceKey) || !revision.matches(layout.queueRevision) || layout.savedAtEpochMs &lt; 0L</ID>
     <ID>ComplexCondition:WebDavPlaybackRange.kt$WebDavPlaybackRange$actualStart != start || actualEnd != end || (totalString != "*" &amp;&amp; actualTotal != knownTotal)</ID>
     <ID>ComplexCondition:WebDavPlaybackRange.kt$WebDavPlaybackRange$knownTotal &lt;= 0 || start &lt; 0 || end &lt; start || end &gt;= knownTotal</ID>
     <ID>CyclomaticComplexMethod:TransientMediaCache.kt$TransientMediaCache$fun prefetchCurrent( key: String, uri: Uri, size: Long, upstream: DataSource.Factory, onComplete: (() -&gt; Unit)? = null, )</ID>
@@ -11,7 +10,6 @@
     <ID>CyclomaticComplexMethod:WebDavPlaybackTarget.kt$WebDavPlaybackTarget$fun url(encodedPath: String): String</ID>
     <ID>ImportOrdering:PreviewAudioPlayback.kt$import android.content.Context import android.os.Handler import android.os.Looper import android.os.SystemClock import androidx.media3.datasource.DataSource import androidx.annotation.OptIn import androidx.media3.common.AudioAttributes import androidx.media3.common.C import androidx.media3.common.MediaItem import androidx.media3.common.MediaMetadata import androidx.media3.common.Player import androidx.media3.common.util.UnstableApi import androidx.media3.exoplayer.ExoPlayer import androidx.media3.exoplayer.source.ProgressiveMediaSource import androidx.media3.exoplayer.source.MediaSource import androidx.media3.exoplayer.source.ShuffleOrder</ID>
     <ID>ImportOrdering:QueueStateFileStoreTest.kt$import java.io.IOException import org.junit.Assert.assertEquals import org.junit.Assert.assertNotNull import org.junit.Assert.assertNull import org.junit.Assert.assertTrue import org.junit.Rule import org.junit.Test import org.junit.rules.TemporaryFolder</ID>
-    <ID>ImportOrdering:WebDavMedia3DataSource.kt$import android.net.Uri import androidx.annotation.OptIn import androidx.media3.common.C import androidx.media3.common.PlaybackException import androidx.media3.common.util.UnstableApi import androidx.media3.datasource.BaseDataSource import androidx.media3.datasource.DataSource import androidx.media3.datasource.DataSpec import androidx.media3.datasource.DataSourceException import java.io.IOException import java.io.InputStream import java.net.HttpURLConnection import java.net.URL import java.nio.charset.StandardCharsets import java.util.Base64 import javax.net.ssl.HttpsURLConnection</ID>
     <ID>InstanceOfCheckForException:WebDavMedia3DataSource.kt$WebDavMedia3DataSource$failure is PlaybackDataIssueException</ID>
     <ID>LongMethod:PreviewAudioPlayback.kt$PreviewAudioPlayback$fun restoreQueue( email: String, appPassword: String, tracks: List&lt;QueueTrack&gt;, state: PersistedQueueState, useTemporaryCache: Boolean, )</ID>
     <ID>LongMethod:WebDavMedia3DataSource.kt$WebDavMedia3DataSource$override fun open(dataSpec: DataSpec): Long</ID>
@@ -41,7 +39,6 @@
     <ID>NoConsecutiveBlankLines:PersistedQueueState.kt$ </ID>
     <ID>NoUnusedImports:PreviewAudioPlayback.kt$app.enotone.playback.PreviewAudioPlayback.kt</ID>
     <ID>NoWildcardImports:PersistedQueueStateTest.kt$import org.junit.Assert.*</ID>
-    <ID>ReturnCount:EnoTonePlaybackService.kt$EnoTonePlaybackService$fun seekToFraction(fraction: Float): Boolean</ID>
     <ID>ReturnCount:EnoTonePlaybackService.kt$EnoTonePlaybackService$private fun savePosition(urgent: Boolean = false)</ID>
     <ID>ReturnCount:PersistedQueueState.kt$QueueStateCodec$fun assemble(layoutRaw: String, positionRaw: String?): PersistedQueueState?</ID>
     <ID>ReturnCount:PersistedQueueState.kt$QueueStateCodec$fun inspect(layoutRaw: String?, positionRaw: String?): QueueReadResult</ID>
@@ -57,13 +54,11 @@
     <ID>ReturnCount:PreviewAudioPlayback.kt$PreviewAudioPlayback$private fun refreshNextPrefetch()</ID>
     <ID>ReturnCount:PreviewAudioPlayback.kt$PreviewAudioPlayback$private fun scheduleAfterFirstBuffer()</ID>
     <ID>ReturnCount:PreviewAudioPlayback.kt$PreviewAudioPlayback$private fun stagePlaylistAfterReady()</ID>
-    <ID>ReturnCount:StagedPlaylistPlan.kt$StagedPlaylistPlan$fun nextChunk(): Chunk?</ID>
     <ID>ReturnCount:WebDavMedia3DataSource.kt$WebDavMedia3DataSource$override fun read(buffer: ByteArray, offset: Int, length: Int): Int</ID>
     <ID>SpacingAroundKeyword:WebDavMedia3DataSource.kt$WebDavMedia3DataSource.Factory$finally</ID>
     <ID>SpacingBetweenDeclarationsWithAnnotations:TransientMediaCache.kt$TransientMediaCache$@Volatile private var activeNextWriter: CacheWriter? = null</ID>
     <ID>SpacingBetweenDeclarationsWithAnnotations:TransientMediaCache.kt$TransientMediaCache$@Volatile private var activeWriter: CacheWriter? = null</ID>
     <ID>SpacingBetweenDeclarationsWithComments:PreviewAudioPlayback.kt$PreviewAudioPlayback$/** Called only after configuredShuffle is ready, including MediaSession controls. */</ID>
-    <ID>SpacingBetweenDeclarationsWithComments:PreviewAudioPlayback.kt$PreviewAudioPlayback$/** Saved duration of the restored item, shown until Media3 knows the real one. */</ID>
     <ID>SpacingBetweenDeclarationsWithComments:PreviewAudioPlayback.kt$PreviewAudioPlayback$// A single guarded recovery per ended item. Do not override Pause or</ID>
     <ID>SpacingBetweenDeclarationsWithComments:QueueStateFileStore.kt$QueueStateFileStore.Companion$/** JVM/Robolectric tests use an isolated directory; no Android storage or network. */</ID>
     <ID>ThrowsCount:WebDavPlaybackRange.kt$WebDavPlaybackRange$fun count(header: String?, start: Long, end: Long, knownTotal: Long): Long</ID>

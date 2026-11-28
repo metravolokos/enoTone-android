@@ -1,7 +1,7 @@
 """Перенос изображений Бандита из design/ в ресурсы приложения (шаг D1, ADR-0079).
 
 Обычно вызывается из design/tools/sync_android.py --bandit. Вручную:
-python3 design/tools/convert_bandit.py design/assets/bandit/clean core/ui/src/main/res/drawable-nodpi
+python3 design/tools/convert_bandit.py design/assets/bandit/clean core/src/main/res/drawable-nodpi
 Только масштаб (высота 720 px — самый крупный показ ≈ 240 dp × 3) и формат WebP: цвет с качеством 92
 (для плоской контурной графики глазом не отличить от lossless, а размер в ~4 раза меньше), альфа — без потерь.
 Персонаж не перерисовывается и не обрезается. Источник истины — design/ (design/docs/BANDIT_SET_V1.md, SHA-256 оригиналов).

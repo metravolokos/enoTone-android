@@ -23,7 +23,7 @@ Device checks remain a diagnostic tool: with a phone attached over ADB an agent 
 
 ## Recent work
 
-The project went through a full review pass on 2026-11-22 — see [DEVLOG](../DEVLOG.md) (Russian) for the reasoning:
+The project went through a full review pass on 2026-11-22 — see [DEVLOG](../archive/DEVLOG.md) (Russian) for the reasoning:
 
 - code and product audits by an external model produced 11 issues, grouped into three waves in [QUEUE](QUEUE.md);
 - 191 stale branches archived as tags and deleted from the remote;

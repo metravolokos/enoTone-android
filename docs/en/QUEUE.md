@@ -75,6 +75,6 @@ Per [ADR-0104](https://github.com/metravolokos/enoTone-android/blob/main/docs/DE
 | What to do now | **this file** |
 | Project state | [STATUS](STATUS.md) |
 | Known defects | [KNOWN_ISSUES](KNOWN_ISSUES.md) |
-| Development history and lessons | [DEVLOG](../DEVLOG.md) (Russian) |
+| Development history and lessons | [DEVLOG](../archive/DEVLOG.md) (Russian) |
 | Stages | `docs/ROADMAP.md` (Russian) |
 | Process | [WORKFLOW](WORKFLOW.md) |

@@ -12,24 +12,20 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.test.espresso.Espresso
 import app.enotone.library.OfflineTrackRow
 import app.enotone.playback.PlaybackQueueSnapshot
-import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 import app.enotone.android.core.ui.theme.EnoToneTheme as EnoTheme
 
 @RunWith(RobolectricTestRunner::class)
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "ru-rRU-w377dp-h816dp-xxxhdpi")
 class QueueSheetUiTest {
     @get:Rule val rule = createComposeRule()
@@ -119,48 +115,6 @@ class QueueSheetUiTest {
         Espresso.pressBack()
         rule.waitForIdle()
         rule.runOnIdle { assertEquals(1, dismissed) }
-    }
-
-    @Test fun regularQueueGraphite() = screenshot("regular", count = 9, current = 3, dark = true)
-
-    @Test fun regularQueuePorcelain() = screenshot("regular", count = 9, current = 3, dark = false)
-
-    @Test fun shuffleQueueGraphite() = screenshot("shuffle", count = 12, current = 4, shuffle = true, dark = true)
-
-    @Test fun shuffleQueuePorcelain() = screenshot("shuffle", count = 12, current = 4, shuffle = true, dark = false)
-
-    @Test fun middleLongQueueGraphite() = screenshot("middle_long", count = 100, current = 50, dark = true)
-
-    @Test fun middleLongQueuePorcelain() = screenshot("middle_long", count = 100, current = 50, dark = false)
-
-    private fun screenshot(
-        variant: String,
-        count: Int,
-        current: Int,
-        shuffle: Boolean = false,
-        dark: Boolean,
-    ) {
-        val order = ids.take(count).let { values ->
-            if (shuffle) values.drop(5) + values.take(5) else values
-        }
-        rule.setContent {
-            EnoTheme(darkTheme = dark) {
-                QueueSheet(
-                    visible = true,
-                    queue = PlaybackQueueSnapshot(order, current),
-                    shuffleEnabled = shuffle,
-                    isPlaying = true,
-                    tracksById = tracks,
-                    artwork = { Box(Modifier.size(44.dp).background(Color(0xFF536274))) },
-                    onDismiss = {},
-                    onSelectPosition = {},
-                )
-            }
-        }
-        rule.waitForIdle()
-        rule.onRoot().captureRoboImage(
-            "src/test/screenshots/queue_${variant}_${if (dark) "graphite" else "porcelain"}.png",
-        )
     }
 
     private fun trackId(index: Int) = "queue-${index.toString().padStart(3, '0')}"

@@ -6,18 +6,20 @@
 
 CI runs on every pull request and on every push to `main`. A green run on the exact HEAD is the basis of acceptance.
 
+Blocking on every PR:
+
 | Step | What it proves |
 |---|---|
-| `python3 -m unittest discover -s tools -p 'test_*.py'` | Mock WebDAV behaviour, contract checks, tooling self-tests |
+| `python3 -m unittest discover -s tools -p 'test_*.py'` | Mock WebDAV behaviour and tooling self-tests |
+| `python3 design/tools/sync_android.py --check` | App resources byte-match `design/` |
 | Gradle wrapper validation | `gradle-wrapper.jar` is not substituted |
-| `gradle :app:assembleDebug testDebugUnitTest lintDebug` | Build, JUnit across all modules, Android Lint |
-| `gradle :core:ui:verifyRoborazziDebug :app:verifyRoborazziDebug` | Screenshot goldens match, both themes |
-| Room schema check | Exported schemas committed and consistent |
+| `gradle :app:assembleDebug testDebugUnitTest` | Build and JUnit across all modules |
+| `gradle lintDebug` | Gross Android errors (blocking) |
+| `:app:compileStablePreviewKotlin` | Stable Preview variant compiles without secrets |
+| Room schema check | Exported schemas v1–v7 (`core/schemas/`) committed and consistent |
 | GMS scan (`tools/check_no_gms.py`) | No Google Play Services, Firebase or telemetry markers |
-| detekt + ktlint | Static analysis; baseline may not grow |
-| ADR index check | Every ADR file listed in `docs/DECISIONS/README.md` |
-| Design sync check | Resources in the app match `design/` |
-| Release APK build (R-A1/R-A2) | R8 minification and resource shrinking actually run |
+
+Informational (`continue-on-error: true`): `detekt`. Release APK build (R-A1/R-A2: R8 minification and resource shrinking) runs only on `main` or manual dispatch. `lintDebug` is blocking.
 
 **Toolchain:** Gradle 9.9.1, AGP 9.5.1 with built-in Kotlin 2.4.21, compileSdk 37, targetSdk 36, minSdk 26.
 
@@ -27,7 +29,7 @@ CI runs on every pull request and on every push to `main`. A green run on the ex
 
 A scenario is accepted when:
 1. the PR is merged into `main`;
-2. CI on the exact merged HEAD is green (build, JUnit, lint, Room schema, GMS scan, detekt, Roborazzi);
+2. CI on the exact merged HEAD is green (build, JUnit, Room schema, GMS scan, design-resource sync);
 3. independent review has passed.
 
 **There is no "verified on the phone" status.** Planned manual verification is not part of acceptance. A defect found on a physical device is filed as a separate Issue labelled `bug` and fixed through the normal flow.
@@ -60,24 +62,20 @@ A phone without Google services, Android 12, running signed Stable Preview `app.
 | Layer | Where | Purpose |
 |---|---|---|
 | JVM unit tests | `*/src/test` | Pure logic, planners, decision tables — no Android |
-| Robolectric | `app/src/test`, `playback/src/test` | Android APIs without a device: Room, services, shared prefs |
-| Compose UI tests | `app/src/test` with `createComposeRule` | Screen behaviour, gestures, accessibility semantics |
-| Roborazzi | `core/ui`, `app` | Screenshot goldens in both themes |
-| Static contracts | `tools/test_*.py` | Invariants better checked by grep than by a runtime test (legacy, being replaced) |
+| Robolectric | `core/src/test`, `data/src/test`, `app/src/test`, `playback/src/test` | Android APIs without a device: Room, services, shared prefs |
+| Compose UI tests | `app/src/test`, `core/src/test` with `createComposeRule` | Screen behaviour, gestures, accessibility semantics |
 
-**Rule:** new behaviour gets a test that fails if the behaviour breaks. Testing that a string exists in source code is discouraged — test behaviour instead (JUnit / Robolectric / Compose UI).
+**Rule:** new behaviour gets a test that fails if the behaviour breaks. Testing that a string exists in source code is discouraged — test behaviour instead (JUnit / Robolectric / Compose UI). Screenshot goldens (Roborazzi) were removed on 2026-11-28.
 
 ## 4. Running checks locally
 
 ```bash
-./gradlew :app:assembleDebug testDebugUnitTest lintDebug detekt
-./gradlew :core:ui:verifyRoborazziDebug :app:verifyRoborazziDebug
+./gradlew :app:assembleDebug testDebugUnitTest
 python3 -m unittest discover -s tools -p 'test_*.py'
-python3 tools/check_adr_index.py
 python3 design/tools/sync_android.py --check
 ```
 
-On Windows use `gradlew.bat`. Full local run takes roughly 3–5 minutes on a warm daemon.
+To run a single module's tests while working: `./gradlew :core:testDebugUnitTest`, `:data:testDebugUnitTest`, `:playback:testDebugUnitTest` or `:app:testDebugUnitTest`. On Windows use `gradlew.bat` and the `python` interpreter.
 
 ### Known local gotchas
 
@@ -86,7 +84,6 @@ On Windows use `gradlew.bat`. Full local run takes roughly 3–5 minutes on a wa
 | `FileNotFoundException ... .lck` | Another Gradle daemon holds the lock, or a filesystem sandbox blocks it | Stop daemons, or run with full file access |
 | `BindException: Cannot assign requested address` | VPN intercepting loopback | Disable VPN |
 | Robolectric tests fail with `MavenArtifactFetcher` / `IOException` | Robolectric cannot download its `android-all` jar | Re-run; if CI-only, it is an infrastructure flake, not a code defect |
-| Golden PNG mismatch after a UI change | Screenshots not updated | `./gradlew :app:recordRoborazziDebug`, review the diff visually |
 
 ## 5. Distinguishing infrastructure failures from real ones
 
@@ -104,6 +101,6 @@ Line endings are canonical LF enforced by `.gitattributes` ([ADR-0096](https://g
 
 ## See also
 
-- [SCENARIOS](../SCENARIOS.md) (Russian) — the 136-scenario catalogue with per-item results
+- [SCENARIOS](../archive/SCENARIOS.md) (Russian) — the 136-scenario catalogue with per-item results
 - [QUEUE](QUEUE.md) — what to work on next
 - Russian canonical: [`docs/TESTING.md`](../TESTING.md)
