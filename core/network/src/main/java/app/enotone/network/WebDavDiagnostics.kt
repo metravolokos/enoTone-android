@@ -78,23 +78,28 @@ class WebDavDiagnostics(
             }
         }
         try {
-            val folderSegments = rootFolder.trim('/').split('/').filter { it.isNotBlank() }
+            // rootFolder is already percent-encoded (SourceEndpoint encodes once):
+            // re-encoding would turn % into %25 and request the wrong folder.
+            val folderPath = rootFolder
+            val folderSegments = folderPath.trim('/').split('/').filter { it.isNotBlank() }
             // Никогда не выводим пользовательский путь: только известная метка для папки по умолчанию.
             val folderLabel = if (rootFolder == "/AllMusic") "PROPFIND /AllMusic" else "PROPFIND folder"
             val steps = mutableListOf<ProbeStep>()
-            steps += request(client, "PROPFIND /", endpoint(emptyList()), auth, depth = "1")
-            steps += request(client, folderLabel, endpoint(folderSegments), auth, depth = "1")
+            steps += request(client, "PROPFIND /", originUrl(emptyList()), auth, depth = "1")
+            steps += request(client, folderLabel, originUrl(folderSegments), auth, depth = "1")
             if (probeInfinity) {
-                steps += request(client, "PROPFIND Depth infinity", endpoint(folderSegments), auth, depth = "infinity")
+                steps += request(client, "PROPFIND Depth infinity", originUrl(folderSegments), auth, depth = "infinity")
             } else {
                 steps += skipped("PROPFIND Depth infinity", "Не запрошено")
             }
+            // testFile is a raw diagnostic input (а не готовый encoded-путь): кодируем его сегменты.
             val parts = testFile.trim().trim('/').split('/').filter { it.isNotBlank() }
-            val testInsideRoot = parts.size > folderSegments.size &&
-                parts.take(folderSegments.size) == folderSegments &&
+            val encodedParts = parts.map(::encodeSegment)
+            val testInsideRoot = encodedParts.size > folderSegments.size &&
+                encodedParts.take(folderSegments.size) == folderSegments &&
                 parts.none { it == "." || it == ".." }
             if (testInsideRoot) {
-                steps += request(client, "GET Range 0-0", endpoint(parts), auth, ranged = true)
+                steps += request(client, "GET Range 0-0", originUrl(encodedParts), auth, ranged = true)
             } else {
                 steps += skipped("GET Range 0-0", "Не проверено: нужен путь внутри папки источника")
             }
@@ -107,12 +112,21 @@ class WebDavDiagnostics(
     private fun skipped(name: String, note: String): ProbeStep =
         ProbeStep(name, null, 0, false, false, note)
 
-    // A path segment is encoded independently: embedded '?'/'#'/'%' cannot become URL controls.
-    private fun endpoint(segments: List<String>): String {
-        val path = segments.joinToString("/") {
-            URLEncoder.encode(it, StandardCharsets.UTF_8.name()).replace("+", "%20")
+    private fun encodeSegment(segment: String): String =
+        URLEncoder.encode(segment, StandardCharsets.UTF_8.name()).replace("+", "%20")
+
+    /**
+     * Absolute probe URL from already-encoded segments. Only the origin is
+     * user-independent; the segments arrive encoded and must not be encoded
+     * again. A segment may never carry URL controls.
+     */
+    private fun originUrl(encodedSegments: List<String>): String {
+        encodedSegments.forEach { segment ->
+            require(segment.isNotEmpty() && segment.none { it == '?' || it == '#' || it == '\n' || it == '\r' }) {
+                "Invalid probe path segment"
+            }
         }
-        return base.toString().trimEnd('/') + "/" + path
+        return base.toString().trimEnd('/') + "/" + encodedSegments.joinToString("/")
     }
 
     private fun request(
