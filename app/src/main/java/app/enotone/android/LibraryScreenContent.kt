@@ -97,6 +97,7 @@ internal fun LibraryScreenContent(
     artworkRepository: ArtworkPreviewRepository,
     accountEmail: String,
     appPassword: String,
+    artistArtworkRepository: ArtistArtworkRepository? = null,
     contentPadding: PaddingValues = PaddingValues(),
     scrollToTop: Int = 0,
     blur: EnoBlurState? = null,
@@ -444,6 +445,7 @@ internal fun LibraryScreenContent(
                                 group = group,
                                 artistPlan = state.artistPlans[group.key],
                                 albumCount = state.groupIndex.albumArtistAlbumCounts[group.key] ?: 0,
+                                artistArtworkRepository = artistArtworkRepository,
                                 onClick = {
                                     when (section) {
                                         LibraryPage.ARTISTS -> onOpenDetail(LibraryDetail.Artist(group.key))

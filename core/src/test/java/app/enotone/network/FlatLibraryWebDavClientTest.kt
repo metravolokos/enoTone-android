@@ -89,4 +89,50 @@ class FlatLibraryWebDavClientTest {
             throw AssertionError("Expected HTTPS restriction")
         } catch (_: IllegalArgumentException) {}
     }
+
+    @Test fun artistCoversUseOnePropfindInsideArtistCoverAndNeverGetImages() {
+        val server = MockWebServer()
+        server.start()
+        try {
+            val xml = """<?xml version="1.0"?>
+                <d:multistatus xmlns:d="DAV:">
+                  <d:response><d:href>/AllMusic/ArtistCover/</d:href><d:propstat><d:prop>
+                    <d:resourcetype><d:collection/></d:resourcetype>
+                  </d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>
+                  <d:response><d:href>/AllMusic/ArtistCover/Band.jpg</d:href><d:propstat><d:prop>
+                    <d:getetag>etag</d:getetag><d:getcontentlength>9</d:getcontentlength>
+                  </d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>
+                </d:multistatus>"""
+            server.enqueue(MockResponse.Builder().code(207).body(xml).build())
+            FlatLibraryWebDavClient(server.url("/AllMusic/").toString(), true).use { client ->
+                val listing = runBlocking { client.listArtistCovers("user@example.test", "SECRET") }
+                assertEquals(1, listing.files.size)
+                assertEquals("Band", listing.files.single().artistName)
+            }
+            assertEquals(1, server.requestCount)
+            val request = server.takeRequest()
+            assertEquals("PROPFIND", request.method)
+            assertEquals("/AllMusic/ArtistCover/", request.url.encodedPath)
+            assertEquals("1", request.headers["Depth"])
+        } finally {
+            server.close()
+        }
+    }
+
+    @Test fun missingArtistCoverFolderIsAnEmptyRegistryNotAnError() {
+        val server = MockWebServer()
+        server.start()
+        try {
+            server.enqueue(MockResponse.Builder().code(404).build())
+            FlatLibraryWebDavClient(server.url("/AllMusic/").toString(), true).use { client ->
+                val listing = runBlocking { client.listArtistCovers("u", "SECRET") }
+                assertTrue(listing.files.isEmpty())
+                assertEquals(ArtistCoverListing.EMPTY, listing)
+            }
+            assertEquals(1, server.requestCount)
+            assertEquals("PROPFIND", server.takeRequest().method)
+        } finally {
+            server.close()
+        }
+    }
 }

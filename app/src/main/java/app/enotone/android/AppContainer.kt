@@ -30,6 +30,18 @@ class AppContainer(
     internal val artworkPreviewRepository: ArtworkPreviewRepository by lazy {
         ArtworkPreviewRepository(appContext)
     }
+    internal val artistCoverRegistry: app.enotone.library.ArtistCoverRegistry by lazy {
+        app.enotone.library.ArtistCoverRegistry(
+            java.io.File(appContext.filesDir, ARTIST_ARTWORK_DIRECTORY),
+        )
+    }
+    internal val artistArtworkRepository: ArtistArtworkRepository by lazy {
+        ArtistArtworkRepository(
+            context = appContext,
+            credentialsProvider = credentialsProvider,
+            registry = artistCoverRegistry,
+        )
+    }
     internal val credentialsProvider: CredentialsProvider by lazy {
         VaultCredentialsProvider(appContext)
     }

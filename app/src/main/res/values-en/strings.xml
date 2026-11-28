@@ -315,7 +315,7 @@
     <string name="first_run_app_password_hint">Use an app password, not your regular one: Cloud.Mail.ru → Settings → Passwords for external apps</string>
     <string name="yandex_app_password_hint">Use an app password, not your regular one: id.yandex.ru → Security → App passwords → Files (WebDAV)</string>
     <string name="source_folder">Music folder</string>
-    <string name="source_folder_hint">A folder in the cloud. Nested folders are not read. Required.</string>
+    <string name="source_folder_hint">A folder in the cloud. Of nested folders, only the service folder ArtistCover with performer artwork is read. Required.</string>
     <string name="source_folder_invalid">Check the folder path: letters, digits, spaces and “/” only.</string>
     <string name="first_run_connect">Connect</string>
     <string name="first_run_indexing_title">Reading your music…</string>

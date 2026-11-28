@@ -99,6 +99,9 @@ internal class AndroidAccountSignOutPort(
     }
 
     override suspend fun deleteArtwork(sourceKey: String) {
+        // ADR-0107: performer portraits live next to album covers and are removed
+        // in the same step, before the Keystore is cleared. Order of steps is unchanged.
+        container.artistArtworkRepository.clearAll()
         if (withContext(io) {
                 container.database.remoteTrackDao().countOtherSources(sourceKey)
             } == 0) {

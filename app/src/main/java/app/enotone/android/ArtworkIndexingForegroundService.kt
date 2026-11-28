@@ -48,19 +48,52 @@ class ArtworkIndexingForegroundService : Service() {
                 override fun tagsRunning() =
                     ManagedScanRuntime.status.value.state == ManagedScanState.RUNNING
 
-                override suspend fun publish(completed: Int, total: Int) {
-                    withContext(Dispatchers.Main) {
-                        val manager = getSystemService(NotificationManager::class.java)
-                        try {
-                            manager?.notify(NOTIFICATION_ID, notification(completed, total))
-                        } catch (_: RuntimeException) {
-                            // Notification delivery must not interrupt image preparation.
-                        }
-                    }
-                }
+                override suspend fun publish(completed: Int, total: Int) =
+                    publishProgress(completed, total)
             },
             signOutPending = { SignOutMarker.pending(applicationContext) },
         )
+    }
+
+    /**
+     * ADR-0107: after the album pass completed, the SAME background session
+     * prepares performer portraits from the local registry. It respects the tag
+     * scan priority, sign-out, pause/stop and session budget of the shared runner.
+     */
+    private val artistRunner by lazy {
+        val repository = (applicationContext as EnoToneApplication).container
+            .artistArtworkRepository
+        ArtworkPreparationRunner(
+            port = object : ArtworkPreparationPort<String> {
+                override suspend fun groups(login: StoredWebDavLogin): List<String> =
+                    repository.artistNames()
+
+                override suspend fun isIndexed(login: StoredWebDavLogin, group: String): Boolean =
+                    repository.isArtistIndexed(group)
+
+                override suspend fun prepare(login: StoredWebDavLogin, group: String) {
+                    repository.artistCover(group, 192)
+                }
+
+                override fun tagsRunning() =
+                    ManagedScanRuntime.status.value.state == ManagedScanState.RUNNING
+
+                override suspend fun publish(completed: Int, total: Int) =
+                    publishProgress(completed, total)
+            },
+            signOutPending = { SignOutMarker.pending(applicationContext) },
+        )
+    }
+
+    private suspend fun publishProgress(completed: Int, total: Int) {
+        withContext(Dispatchers.Main) {
+            val manager = getSystemService(NotificationManager::class.java)
+            try {
+                manager?.notify(NOTIFICATION_ID, notification(completed, total))
+            } catch (_: RuntimeException) {
+                // Notification delivery must not interrupt image preparation.
+            }
+        }
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -105,6 +138,13 @@ class ArtworkIndexingForegroundService : Service() {
         indexJob = scope.launch {
             try {
                 runner.run(login)
+                // Performer portraits are prepared only after the album pass
+                // reached a genuine terminal completion (ADR-0107). A concurrent
+                // Stop/Pause is never overridden.
+                if (!SignOutMarker.pending(applicationContext) &&
+                    ArtworkScanRuntime.continueAfterComplete()) {
+                    artistRunner.run(login)
+                }
             } finally {
                 withContext(NonCancellable + Dispatchers.Main) {
                     stopForeground(STOP_FOREGROUND_REMOVE)

@@ -25,12 +25,15 @@ internal class AndroidArtworkSettingsGateway(
             .pendingFastScans(LibrarySnapshotPlanner.accountKey(login.email)).isEmpty()
     }
     override suspend fun needsPreparation(login: StoredWebDavLogin): Boolean = withContext(container.io) {
-        ArtworkIndexPlanner.needsPreparation(context, login.email)
+        ArtworkIndexPlanner.needsPreparation(context, login.email) ||
+            container.artistArtworkRepository.needsPreparation()
     }
     override suspend fun storedBytes(): Long = withContext(container.io) {
-        container.artworkPreviewRepository.storedBytes()
+        container.artworkPreviewRepository.storedBytes() +
+            container.artistArtworkRepository.storedBytes()
     }
     override suspend fun clear() = withContext(container.io) {
         container.artworkPreviewRepository.clearAll()
+        container.artistArtworkRepository.clearAll()
     }
 }
