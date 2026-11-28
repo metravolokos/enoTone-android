@@ -49,9 +49,29 @@ internal fun rememberLibraryViewModel(
         )
     }
     return viewModel(
-        key = "library:${accountEmail.hashCode()}:${appPassword.hashCode()}:${endpoint.rootUrl.hashCode()}",
+        key = libraryViewModelKey(accountEmail, appPassword, endpoint),
         factory = factory,
     )
+}
+
+/**
+ * Collision-resistant ViewModel key: a 32-bit hash of the URL is not an identity
+ * (`Aa`/`BB` collide), so switching folders could reuse the previous instance and
+ * keep loading the old source. The key is a SHA-256 of the credential/endpoint
+ * tuple, never the raw secrets, and changes when the folder changes.
+ */
+internal fun libraryViewModelKey(
+    accountEmail: String,
+    appPassword: String,
+    endpoint: SourceEndpoint,
+): String {
+    val digest = java.security.MessageDigest.getInstance("SHA-256")
+    val bytes = digest.digest(
+        (accountEmail + "\u0000" + appPassword + "\u0000" + endpoint.rootUrl).toByteArray(Charsets.UTF_8)
+    )
+    val hex = StringBuilder(bytes.size * 2)
+    for (b in bytes) hex.append("%02x".format(b))
+    return "library:$hex"
 }
 
 /** Вкладка медиатеки в каркасе D3: страница выбирается вкладкой, видимость — из «Настроек». */

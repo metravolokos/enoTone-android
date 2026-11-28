@@ -140,6 +140,52 @@ class QueueDurationServiceTest {
         assertEquals(knownDuration, requireNotNull(saved).durationMs)
     }
 
+    /**
+     * ADR-0106 regression guard: a restored queue must resolve media under the account's
+     * configured folder. Dropping the endpoint argument from `EnoTonePlaybackService.
+     * restoreQueue` / `PreviewAudioPlayback.restoreQueue` would build the default `/AllMusic`
+     * URI — for a custom-folder queue this either rejects every track (route guard) or opens
+     * the wrong path. The resolved MediaItem URI proves which folder was used.
+     */
+    @Test fun restoreQueueResolvesMediaUnderTheConfiguredFolderEndpoint() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        QueueStateFileStore(context).clear()
+        val custom = SourceEndpoint(
+            "https://webdav.cloud.mail.ru", "/MP3/Collection")
+        val queue = (1..3).map {
+            QueueTrack(id(it), "Fixture $it", "/MP3/Collection/$it.mp3", 1_024L, null)
+        }
+        val initial = PersistedQueueState(
+            trackIds = queue.map { it.id },
+            selectedTrackId = id(1),
+            positionMs = 14_000L,
+            repeatMode = Player.REPEAT_MODE_OFF,
+            shuffleEnabled = false,
+            shuffledIndices = null,
+            sourceKey = id(99),
+            savedAtEpochMs = 1L,
+            queueRevision = UUID.randomUUID().toString(),
+        )
+        val controller = onMain { Robolectric.buildService(EnoTonePlaybackService::class.java).create() }
+        try {
+            val service = controller.get()
+            onMain {
+                assertTrue("custom-folder queue must restore",
+                    service.restoreQueue("test@example.invalid", "fixture-password",
+                        queue, initial, false, false, custom))
+                assertEquals(3, service.queueSize)
+                val uri = service.player.currentMediaItem?.localConfiguration?.uri?.toString()
+                assertEquals(custom.rootUrl + "1.mp3", uri)
+                assertTrue("URI must carry the configured folder prefix",
+                    uri!!.contains("/MP3/Collection/"))
+            }
+        } finally {
+            onMain { controller.destroy() }
+            controller.get().awaitQueueWritesFinished(10_000L)
+            QueueStateFileStore(context).clear()
+        }
+    }
+
     private fun <T> onMain(block: () -> T): T {
         var outcome: Result<T>? = null
         Shadows.shadowOf(Looper.getMainLooper()).runPaused {
