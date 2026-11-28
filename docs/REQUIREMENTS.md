@@ -97,7 +97,7 @@
 | ID | Требование | Статус | Примечание |
 |---|---|---|---|
 | R-6.1a | Экран аккаунта, «Проверить подключение» с диагностикой ошибок | ✅ | H |
-| R-6.1b | **Настраиваемый корневой путь** | 🟡 | [ADR-0106](DECISIONS/ADR-0106-source-endpoint-model.md) (endpoint-модель, Вариант 1). Реализация A1 — Issue #313, PR #316: тип `SourceEndpoint`, пользовательское поле «Папка с музыкой», envelope v2 (v1 = Mail.ru `/AllMusic`). Устройство/CI ожидают |
+| R-6.1b | **Настраиваемый корневой путь** | 🟡 | [ADR-0106](DECISIONS/ADR-0106-source-endpoint-model.md) (endpoint-модель, Вариант 1). Реализация A1 — Issue #313, [PR #316](https://github.com/metravolokos/enoTone-android/pull/316): тип `SourceEndpoint`, пользовательское поле «Папка с музыкой», envelope v2 (v1 = Mail.ru `/AllMusic`). Ждёт merge и приёмки |
 | R-6.2a | Первичное сканирование с прогрессом, прерываемое и возобновляемое | ✅ | H (checkpoint, Pause/Stop) |
 | R-6.2b | Инкремент по ETag / mtime / size; удалённые помечаются | ✅ | H; `missingScans` |
 | R-6.2c | Ручное «обновить» | ✅ | H |
