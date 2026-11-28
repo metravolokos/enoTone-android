@@ -1,7 +1,7 @@
 # STATUS — текущее состояние
 
-> **Порядок работ — [QUEUE](QUEUE.md).** Он главнее любых списков в других документах.
-> Короткий срез, не журнал и не очередь задач. История — [CHANGELOG](../CHANGELOG.md), статусы задач — в GitHub Issues по [WORKFLOW](WORKFLOW.md), известные ограничения — [KNOWN_ISSUES](KNOWN_ISSUES.md), решения — [CURRENT_DECISIONS](CURRENT_DECISIONS.md).
+> **Порядок работ — [QUEUE](archive/QUEUE.md).** Он главнее любых списков в других документах.
+> Короткий срез, не журнал и не очередь задач. История — [CHANGELOG](../CHANGELOG.md), статусы задач — в GitHub Issues по [WORKFLOW](archive/WORKFLOW.md), известные ограничения — [KNOWN_ISSUES](KNOWN_ISSUES.md), решения — [CURRENT_DECISIONS](CURRENT_DECISIONS.md).
 
 **Срез:** 2026-11-28 · `main` `1e6d1706` · версия `0.6.2`. Последние слияния: DOC-01 (#187, `d4b88eb`), восстановленный плеер (#189, `1349657`), F-01 (#194, `c930c94`), F-03 (#196, `2a425b2`), R-A1 (#198, `a0c912b`), Q1 (#199, `6091ce3`), F-04 (#206, `febbea3`), D5 LOADING (#204, `d2ca15d`), Q1-NOTICE (#210, `4697e5d`), R-A1-fix (#212, `a126505`), TEST-01 (#215, `a02fdf2`), переход тулчейна (#216, `351bd92`), Compose BOM (#217, `cdf8b6e`), ADR-0101 (#222, `31ff8e4`), D6-E (#232, `a66b7a0`), D6-0 (#223, PR #230, `e2007ac`), D6-F (#228, PR #233), D6-A (#225, PR #235), D6-B (#226, PR #234), D6-FR (#224, PR #236) и D6-FR2 (#229, PR #238).
 
@@ -9,12 +9,12 @@
 
 - **Медиатека:** WebDAV Cloud.Mail.ru, плоская `/AllMusic`, Room v7, инкрементальная фоновая индексация MP3/FLAC и постоянные обложки WebP до 1200 px. Настраиваемая папка источника (endpoint-модель, [ADR-0106](DECISIONS/ADR-0106-source-endpoint-model.md)) — в [PR #316](https://github.com/metravolokos/enoTone-android/pull/316), ещё не слита.
 - **Плеер и очередь:** Media3/MediaSessionService, восстановление очереди и позиции, shuffle/repeat, редактирование очереди и просмотр playback-order. Q3 возвращает предел активной очереди к 10 000, включает весь текущий контекст в Shuffle и ставит выбранную/текущую песню первой ([ADR-0105](DECISIONS/ADR-0105-queue-10000-anchored-shuffle.md), PR #303).
-- **Android v2:** дизайн и навигация D1–D5-C в `main`; отдельная аппаратная приёмка отражена только в [SCENARIOS](SCENARIOS.md).
+- **Android v2:** дизайн и навигация D1–D5-C в `main`; отдельная аппаратная приёмка отражена только в [SCENARIOS](archive/SCENARIOS.md).
 - **Качество:** CI включает сборку минифицированного release APK и отчёты R8 (R-A1); R-A2 оставляет атрибуты Retrace без дополнительных enum keep-правил и добавляет mapping Stable Preview в CI на `main`. Также выполняются проверки Room, GMS, lint/detekt и соответствие ресурсов `design/`. Тулчейн сборки — Gradle 9.9.1, AGP 9.5.1, compileSdk 37 (targetSdk 36, minSdk 26 без изменений) ([ADR-0100](DECISIONS/ADR-0100-gradle9-agp9-compilesdk37.md)).
 
 ## Базовая аппаратная приёмка
 
-Подписанная Stable Preview #301 прошла базовый smoke; владелец сообщил «Работает». Это не подтверждает отдельные сценарии, которых нет в отчёте. Их результаты ведутся только в [SCENARIOS](SCENARIOS.md).
+Подписанная Stable Preview #301 прошла базовый smoke; владелец сообщил «Работает». Это не подтверждает отдельные сценарии, которых нет в отчёте. Их результаты ведутся только в [SCENARIOS](archive/SCENARIOS.md).
 
 ## Последние закрытия и решения
 

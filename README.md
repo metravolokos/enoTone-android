@@ -23,7 +23,7 @@
 
 ```bash
 ./gradlew :app:assembleDebug
-./gradlew testDebugUnitTest lintDebug detekt
+./gradlew testDebugUnitTest
 python3 design/tools/sync_android.py --check
 ```
 
@@ -33,10 +33,10 @@ python3 design/tools/sync_android.py --check
 
 ## Документация
 
-- **Русская:** [текущие решения](docs/CURRENT_DECISIONS.md) · [состояние](docs/STATUS.md) · [план](docs/ROADMAP.md) · [ограничения](docs/KNOWN_ISSUES.md) · [сценарии](docs/SCENARIOS.md)
+- **Русская:** [текущие решения](docs/CURRENT_DECISIONS.md) · [состояние](docs/STATUS.md) · [план](docs/ROADMAP.md) · [ограничения](docs/KNOWN_ISSUES.md)
 - **English:** [documentation index](docs/en/README.md)
 - Архитектура: [ARCHITECTURE](docs/ARCHITECTURE.md) · [карта модулей](docs/MODULE_MAP.md) · [индекс ADR](docs/DECISIONS/README.md)
-- Процесс: [тестирование](docs/TESTING.md) · [GitHub-процесс](docs/WORKFLOW.md) · [правила агентов](AGENTS.md) · [дизайн](design/README.md)
+- Процесс: [тестирование](docs/TESTING.md) · [правила агентов](AGENTS.md) · [дизайн](design/README.md)
 - История: [CHANGELOG](CHANGELOG.md) · [исходное ТЗ](docs/ORIGINAL_PROMPT_AllMusic_Player.md) и [уточнения владельца](docs/USER_SPEC_RU.md) — исторические источники, уточняемые более поздними ADR.
 
 **Лицензия собственного кода пока не утверждена владельцем; публичный выпуск не объявлен.**

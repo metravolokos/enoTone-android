@@ -44,9 +44,9 @@ Only defects confirmed on the current code belong here. Findings that need an ow
 | `artworkJob` can be cancelled by a repeated `refreshArtwork()` while `selecting` holds `LOADING`; a transition to `PLAYING` without a `trackId` change does not restart artwork loading | Measurement and a test before fixing |
 | Installing the APK outside an app store triggers a generic "threat detected" warning from the installer on some vendor ROMs (first seen on `0.6.0-preview.429`). This is a general warning for apps outside the store; permissions and libraries have been checked, there are no third-party SDKs | Tap "Install"; the only way to remove the warning is publishing to AppGallery / F-Droid — see OPEN_QUESTIONS |
 | Compose BOM `2026.11.01` (Compose 1.13) requires compileSdk `37.1`; waiting for publication and an owner decision | Stay on the published stable BOM `2026.09.00`; do not change compileSdk without an owner decision |
-| Some older `tools/test_*_contract.py` still check source text instead of behaviour; 6 contract files were already replaced, 16 remain | Replace the rest with behavioural JUnit/Robolectric tests; do not add new text contracts |
-| 429 pre-existing detekt findings in the baseline | Must decrease; growth is blocked by CI ([ADR-0076](https://github.com/metravolokos/enoTone-android/blob/main/docs/DECISIONS/ADR-0076-quality-tooling.md)) |
-| There is no separate confirmation that KSP 2.3.13, Room 2.8.5 and Roborazzi 1.79.0 officially support Gradle 9.9.1 + AGP 9.5.1 | Empirically the Android M0 CI is green; this is not a vendor guarantee ([ADR-0100](https://github.com/metravolokos/enoTone-android/blob/main/docs/DECISIONS/ADR-0100-gradle9-agp9-compilesdk37.md)) |
+| The older `tools/test_*_contract.py` checked source text instead of behaviour | **Removed** 2026-11-28 together with Roborazzi; behaviour is covered by JUnit/Robolectric/Compose UI. Do not add new text contracts |
+| 378 pre-existing detekt findings in the baseline (detekt is informational; new code must not add findings) | Must decrease ([ADR-0076](https://github.com/metravolokos/enoTone-android/blob/main/docs/DECISIONS/ADR-0076-quality-tooling.md)) |
+| There is no separate confirmation that KSP 2.3.13 and Room 2.8.5 officially support Gradle 9.9.1 + AGP 9.5.1 | Empirically the Android M0 CI is green; this is not a vendor guarantee ([ADR-0100](https://github.com/metravolokos/enoTone-android/blob/main/docs/DECISIONS/ADR-0100-gradle9-agp9-compilesdk37.md)) |
 | detekt 1.23.8 does not officially support Gradle 9 and AGP 9; detekt 2.x exists only as alphas | Migration to 2.x only by a separate owner decision once a stable release exists |
 | R8 in AGP 9 prunes resources more aggressively: `isShrinkResources = true` removed 156 resources, including notification layouts from `androidx.core` and Media3 | Both indexing services use the platform `Notification.Builder`; `EnoTonePlaybackService` extends `MediaSessionService` and keeps the standard Media3 provider. Verify against the release build artefacts in CI (`resources.txt`, `mapping.txt`), not on a device ([ADR-0100](https://github.com/metravolokos/enoTone-android/blob/main/docs/DECISIONS/ADR-0100-gradle9-agp9-compilesdk37.md)) |
 | No release workflow triggered by a tag | PR #198 (R-A1) added a minified APK build but not signing or tag publishing |
@@ -74,5 +74,5 @@ Flat `/AllMusic` without recursion; no Wi-Fi-only mode; artwork is permanent sto
 
 ## See also
 
-- [QUEUE](QUEUE.md) — when these will be addressed
+- [QUEUE](../archive/QUEUE.md) — when these will be addressed
 - Russian canonical: [`docs/KNOWN_ISSUES.md`](../KNOWN_ISSUES.md)

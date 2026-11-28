@@ -31,12 +31,12 @@
 | Перенос в приложение | [ANDROID_INTEGRATION_PLAN](docs/ANDROID_INTEGRATION_PLAN.md), `../docs/DESIGN_PLAN.md` | — | `tools/sync_android.py` |
 | Desktop — рабочее направление (отложено) | [UI_BASELINE_V1](docs/UI_BASELINE_V1.md) | — | — |
 
-Шрифты: **Unbounded** — заголовки, **Onest** — всё остальное (в приложении — `:core:ui`, OFL).
+Шрифты: **Unbounded** — заголовки, **Onest** — всё остальное (в приложении — `:core`, OFL).
 
 ## Как дизайн попадает в приложение
 
 ```text
-design/tools/build_*.py  →  design/assets/**/android  →  design/tools/sync_android.py  →  core/ui, app (res)
+design/tools/build_*.py  →  design/assets/**/android  →  design/tools/sync_android.py  →  core, app (res)
                                                                          └→ design/android-resources.sha256
 ```
 

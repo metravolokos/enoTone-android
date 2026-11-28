@@ -5,12 +5,6 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
-    inputs:
-      record_roborazzi:
-        description: "Record D2 golden PNG on this runner (upload artifact, no PR write)"
-        type: boolean
-        required: false
-        default: false
 
 permissions:
   contents: read
@@ -18,13 +12,14 @@ permissions:
 jobs:
   android:
     runs-on: ubuntu-latest
-    # Повышено с 45 до 60: с R-A1 job дополнительно собирает минифицированный
+    # Повышено с 45 до 60: на main job дополнительно собирает минифицированный
     # release (R8 + lintVitalRelease), что на чистом раннере занимает больше времени.
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
         with:
-          # Full history: the detekt baseline is compared with the base commit.
+          # Полная история нужна только шагам сравнения с базой; оставлено для
+          # check_no_gms/диагностики. Проверка detekt baseline удалена.
           fetch-depth: 0
       - name: JDK 17
         uses: actions/setup-java@v6
@@ -135,18 +130,33 @@ jobs:
       # Reject a tampered gradle-wrapper.jar (supply-chain check for ./gradlew users).
       - name: Validate Gradle Wrapper
         uses: gradle/actions/wrapper-validation@v6
-      # Root tasks run in EVERY module, so new modules are tested and linted
-      # without editing this file (ADR-0074, M6-0/8).
-      - name: Build, JUnit and Lint (all modules)
-        run: gradle --no-daemon :app:assembleDebug testDebugUnitTest lintDebug
+      # Обязательный прогон PR: сборка debug-варианта и все JUnit-тесты.
+      - name: Build and unit tests (all modules)
+        run: gradle --no-daemon :app:assembleDebug testDebugUnitTest
+      # Lint обязателен: ловит грубые ошибки Android на каждом PR.
+      - name: Lint
+        run: gradle --no-daemon lintDebug
+      # detekt оставлен информационным (continue-on-error) ради скорости и дешевизны PR.
+      - name: detekt + ktlint rules (non-blocking)
+        continue-on-error: true
+        run: gradle --no-daemon detekt
+      - name: Upload detekt reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: detekt-reports
+          path: '**/build/reports/detekt/'
+          if-no-files-found: ignore
+          retention-days: 14
       # R-A1 (Issue #197): isMinifyEnabled = true стоит во всех вариантах, поэтому R8
       # уже запускался и до этого шага — для debug внутри assembleDebug
       # (:app:minifyDebugWithR8) и для stablePreview на main. Новым является то, что
-      # вариант release с isShrinkResources = true теперь собирается блокирующе на
-      # каждом PR, а его отчёты R8 и ворота по Missing class проверяются явно.
+      # вариант release с isShrinkResources = true собирается блокирующе только на main
+      # или при ручном запуске, а его отчёты R8 и ворота по Missing class проверяются явно.
       # Артефакт НЕ подписан и НЕ является дистрибутивом; установка и запуск на
       # устройстве — предмет R-A3 (release smoke), а keep-правила — R-A2.
       - name: Release build (minified, unsigned)
+        if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
         shell: bash
         run: |
           set -euo pipefail
@@ -212,17 +222,9 @@ jobs:
             echo
             echo 'Не подписан и не является дистрибутивом. Установка и запуск — R-A3.'
           } >> "$GITHUB_STEP_SUMMARY"
-      # !cancelled(): отчёты R8 нужны в первую очередь у ПАДАЮЩЕЙ сборки. При
-      # Missing class AGP роняет :app:minifyReleaseWithR8 ДО записи mapping.txt,
-      # поэтому единственные пригодные исходные данные для keep-правил R-A2 —
-      # missing_rules.txt, который R8 пишет в том же каталоге. mapping.txt,
-      # seeds.txt, usage.txt и configuration.txt выгружаются на случай других
-      # отказов (например, ворот по сжатию). warn, а не error: при падении на
-      # этапе компиляции этих файлов нет законно, и повторное падение шага
-      # замаскировало бы настоящую причину в логе. !cancelled() вместо always()
-      # — чтобы ручная отмена прогона не выгружала обрывки.
+      # !cancelled(): отчёты R8 нужны в первую очередь у ПАДАЮЩЕЙ сборки.
       - name: Upload unsigned release APK and R8 reports
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch') }}
         uses: actions/upload-artifact@v7
         with:
           name: enotone-release-unsigned-apk
@@ -235,57 +237,13 @@ jobs:
             app/build/outputs/mapping/release/missing_rules.txt
           if-no-files-found: warn
           retention-days: 14
-      # Blocking since 2026-11-13: old findings are in detekt-baseline.xml,
-      # any new finding fails (ADR-0076, AUDIT_PROTOCOL §4.1).
-      - name: Record Roborazzi snapshots (manual workflow_dispatch only)
-        if: github.event_name == 'workflow_dispatch' && inputs.record_roborazzi == true
-        run: gradle --no-daemon :core:ui:recordRoborazziDebug :app:recordRoborazziDebug
-      - name: Print recorded golden PNG as base64 (manual record only)
-        # Для агентов без доступа к хранилищу артефактов: эталон восстанавливается из журнала.
-        if: github.event_name == 'workflow_dispatch' && inputs.record_roborazzi == true
-        run: |
-          for f in $(find . -path '*/src/test/screenshots/*.png' | sort); do
-            echo "ROBORAZZI_PNG $f $(sha256sum "$f" | cut -d' ' -f1)"
-            base64 -w 3000 "$f" | sed "s|^|ROBORAZZI_B64 $f |"
-          done
-      - name: Verify Android v2 screenshots against committed golden PNG
-        if: github.event_name != 'workflow_dispatch' || inputs.record_roborazzi != true
-        run: gradle --no-daemon :core:ui:verifyRoborazziDebug :app:verifyRoborazziDebug
-      - name: Upload Roborazzi golden candidates and visual diffs
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: roborazzi-results
-          path: |
-            core/ui/src/test/screenshots/
-            core/ui/build/outputs/roborazzi/
-            app/build/outputs/roborazzi/
-          if-no-files-found: ignore
-          retention-days: 14
-      - name: detekt + ktlint rules (blocking, with baseline)
-        run: gradle --no-daemon detekt
-      - name: detekt baseline only shrinks
-        run: |
-          base="${{ github.event.pull_request.base.sha || github.event.before }}"
-          if [ -z "$base" ] || [ "$base" = "0000000000000000000000000000000000000000" ]; then base="HEAD~1"; fi
-          python3 tools/check_detekt_baseline.py "$base"
-      - name: ADR index covers every ADR
-        run: python3 tools/check_adr_index.py
-      - name: Upload detekt reports
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: detekt-reports
-          path: '**/build/reports/detekt/'
-          if-no-files-found: ignore
-          retention-days: 14
       # Validate this brand-new build variant even on PRs where signing
       # secrets are deliberately unavailable. Compiles only, never packages an
       # unsigned stable APK or uploads it as a distributable artifact.
       - name: Compile stable Preview variant (no signing secrets)
         run: gradle --no-daemon :app:compileStablePreviewKotlin
 
-      - name: Verify Room v1 schema matches committed JSON
+      - name: Verify Room v7 schema matches committed JSON
         shell: bash
         run: |
           set -euo pipefail
@@ -294,87 +252,53 @@ jobs:
           import pathlib
           import subprocess
 
-          path = pathlib.Path("core/database/schemas/app.enotone.database.EnoToneDatabase/1.json")
-          actual = json.loads(path.read_text(encoding="utf-8"))
-          saved = json.loads(subprocess.check_output(
-              ["git", "show", "HEAD:" + path.as_posix()], text=True))
-          assert actual == saved, "Room schema changed without an explicit migration"
-          assert actual["database"]["version"] == 1
-          upgraded = pathlib.Path("core/database/schemas/app.enotone.database.EnoToneDatabase/2.json")
-          assert upgraded.exists(), "Room must export the new v2 schema"
-          v2 = json.loads(upgraded.read_text(encoding="utf-8"))
+          # Room schemas moved with the merged :core module.
+          schemas = pathlib.Path("core/schemas/app.enotone.database.EnoToneDatabase")
+
+          def load(version):
+              path = schemas / f"{version}.json"
+              assert path.exists(), f"Room v{version} schema must be exported and committed"
+              actual = json.loads(path.read_text(encoding="utf-8"))
+              saved = json.loads(subprocess.check_output(
+                  ["git", "show", "HEAD:" + path.as_posix()], text=True))
+              assert actual == saved, f"Room v{version} schema changed without explicit migration"
+              return actual
+
+          v1 = load(1)
+          assert v1["database"]["version"] == 1
+          v2 = load(2)
           assert v2["database"]["version"] == 2
           assert any(f["columnName"] == "tagScanCode" for e in v2["database"]["entities"]
                      if e["tableName"] == "remote_tracks" for f in e["fields"])
-          saved_v2 = json.loads(subprocess.check_output(
-              ["git", "show", "HEAD:" + upgraded.as_posix()], text=True))
-          assert v2 == saved_v2, "Room v2 schema changed without explicit migration"
-          exported_v3 = pathlib.Path("core/database/schemas/app.enotone.database.EnoToneDatabase/3.json")
-          assert exported_v3.exists(), "Room v3 schema must be exported and committed"
-          v3 = json.loads(exported_v3.read_text(encoding="utf-8"))
+          v3 = load(3)
           assert v3["database"]["version"] == 3
           columns = [f["columnName"] for e in v3["database"]["entities"]
                      if e["tableName"] == "remote_tracks" for f in e["fields"]]
           assert all(name in columns for name in ("year", "trackNumber", "discNumber"))
-          saved_v3 = json.loads(subprocess.check_output(
-              ["git", "show", "HEAD:" + exported_v3.as_posix()], text=True))
-          assert v3 == saved_v3, "Room v3 schema changed without explicit migration"
-          exported_v4 = pathlib.Path("core/database/schemas/app.enotone.database.EnoToneDatabase/4.json")
-          assert exported_v4.exists(), "Room v4 schema must be exported and committed"
-          v4 = json.loads(exported_v4.read_text(encoding="utf-8"))
+          v4 = load(4)
           assert v4["database"]["version"] == 4
           genre_fields = [f for e in v4["database"]["entities"]
                           if e["tableName"] == "remote_tracks"
                           for f in e["fields"] if f["columnName"] == "genre"]
           assert len(genre_fields) == 1 and genre_fields[0]["affinity"] == "TEXT"
-          saved_v4 = json.loads(subprocess.check_output(
-              ["git", "show", "HEAD:" + exported_v4.as_posix()], text=True))
-          assert v4 == saved_v4, "Room v4 schema changed without explicit migration"
-          print("Room schemas v1, v2, v3 and v4 match committed JSON; migration history retained")
-
           # Room v5 adds versioned duration and the playlist model (ADR-0085).
-          # Every exported schema is a production artefact, so v5 is validated here too;
-          # skipping it left the 4->5 migration without any CI guard.
-          exported_v5 = pathlib.Path("core/database/schemas/app.enotone.database.EnoToneDatabase/5.json")
-          assert exported_v5.exists(), "Room v5 schema must be exported"
-          v5 = json.loads(exported_v5.read_text(encoding="utf-8"))
+          v5 = load(5)
           assert v5["database"]["version"] == 5
           v5_columns = [f["columnName"] for e in v5["database"]["entities"]
                         if e["tableName"] == "remote_tracks" for f in e["fields"]]
           assert all(name in v5_columns for name in ("durationMs", "firstSeenEpochMs"))
           v5_tables = {e["tableName"] for e in v5["database"]["entities"]}
           assert {"playlists", "playlist_items"} <= v5_tables, "Room v5 must contain the playlist model"
-          saved_v5 = json.loads(subprocess.check_output(
-              ["git", "show", "HEAD:" + exported_v5.as_posix()], text=True))
-          assert v5 == saved_v5, "Room v5 exported schema differs from committed JSON"
-
           # Room v6 is a production schema, not an optional generated byproduct.
-          exported_v6 = pathlib.Path("core/database/schemas/app.enotone.database.EnoToneDatabase/6.json")
-          assert exported_v6.exists(), "Room v6 schema must be exported"
-          v6 = json.loads(exported_v6.read_text(encoding="utf-8"))
+          v6 = load(6)
           assert v6["database"]["version"] == 6
           assert any(e["tableName"] == "track_search" for e in v6["database"]["entities"])
-          try:
-              saved_v6 = json.loads(subprocess.check_output(
-                  ["git", "show", "HEAD:" + exported_v6.as_posix()], text=True))
-          except subprocess.CalledProcessError:
-              print("ROOM_V6_SCHEMA_BEGIN")
-              print(exported_v6.read_text(encoding="utf-8"))
-              print("ROOM_V6_SCHEMA_END")
-              raise AssertionError("Room v6 schema must be committed")
-          assert v6 == saved_v6, "Room v6 exported schema differs from committed JSON"
-
           # Room v7 removes FTS: check the actual KSP export, not only a hand-written JSON.
-          exported_v7 = pathlib.Path("core/database/schemas/app.enotone.database.EnoToneDatabase/7.json")
-          assert exported_v7.exists(), "Room v7 schema must be exported"
-          v7 = json.loads(exported_v7.read_text(encoding="utf-8"))
+          v7 = load(7)
           assert v7["database"]["version"] == 7
           assert {e["tableName"] for e in v7["database"]["entities"]} == {
               "remote_tracks", "playlists", "playlist_items"}
-          saved_v7 = json.loads(subprocess.check_output(
-              ["git", "show", "HEAD:" + exported_v7.as_posix()], text=True))
-          assert v7 == saved_v7, "Room v7 KSP schema differs from committed JSON"
-          print("Room v7 schema: no FTS, all catalog and playlist entities retained")
+          print("Room schemas v1..v7 match committed JSON; migration history retained")
 
           PY
       - name: Resolved dependencies

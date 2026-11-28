@@ -1,6 +1,6 @@
 """Перенос дизайн-ресурсов из design/ в ресурсы приложения и их сверка.
 
-Единственный путь, которым дизайн попадает в код. Ресурсы в :core:ui и :app руками не правят:
+Единственный путь, которым дизайн попадает в код. Ресурсы в :core и :app руками не правят:
 меняется генератор в design/tools → пересобираются assets → этот скрипт копирует их.
 
   python3 design/tools/sync_android.py            # скопировать и обновить манифест
@@ -26,7 +26,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 DESIGN = ROOT / 'design'
-CORE_RES = ROOT / 'core/ui/src/main/res'
+CORE_RES = ROOT / 'core/src/main/res'
 APP_RES = ROOT / 'app/src/main/res'
 MANIFEST = DESIGN / 'android-resources.sha256'
 BANDIT_SRC = DESIGN / 'assets/bandit/clean'

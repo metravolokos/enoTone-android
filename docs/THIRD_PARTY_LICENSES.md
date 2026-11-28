@@ -30,7 +30,7 @@
 | KSP | 2.3.13 | Apache 2.0 |
 | detekt + ktlint (detekt-formatting) | 1.23.8 | Apache 2.0 |
 | Robolectric | 4.17 | Apache 2.0 |
-| Roborazzi | 1.79.0 | Apache 2.0 |
+| AndroidX Test Espresso | 3.5.1 | Apache 2.0 |
 | JUnit | 4.13.2 | Eclipse Public License 1.0 |
 | `kotlinx-coroutines-test` | 1.11.0 | Apache 2.0 |
 | AndroidX Test (core / junit) | 1.7.0 / 1.3.0 | Apache 2.0 |
@@ -43,6 +43,7 @@
 ## Удалённые зависимости
 
 - **Gson** — удалён в PR #121: очередь хранится через встроенный `org.json`.
+- **Roborazzi** — удалён 2026-11-28 вместе со скриншот-тестами; для тестов Compose добавлен AndroidX Test Espresso.
 
 ## Открытый вопрос
 

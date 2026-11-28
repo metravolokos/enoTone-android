@@ -6,7 +6,7 @@
 
 ## Room v7 — текущая схема
 
-Экспортированные схемы лежат в `core/database/schemas/1.json … 7.json` и коммитятся. Миграции выполняются только без потери данных.
+Экспортированные схемы лежат в `core/schemas/app.enotone.database.EnoToneDatabase/1.json … 7.json` и коммитятся. Миграции выполняются только без потери данных.
 
 ### `remote_tracks`
 
