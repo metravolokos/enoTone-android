@@ -337,7 +337,7 @@
     <string name="first_run_app_password_hint">Не обычный пароль, а пароль приложения: Cloud.Mail.ru → Настройки → Пароли для внешних приложений</string>
     <string name="yandex_app_password_hint">Не обычный пароль, а пароль приложения: id.yandex.ru → Безопасность → Пароли приложений → Файлы (WebDAV)</string>
     <string name="source_folder">Папка с музыкой</string>
-    <string name="source_folder_hint">Папка в облаке. Вложенные папки не читаются. Поле обязательно.</string>
+    <string name="source_folder_hint">Папка в облаке. Из вложенных папок читается только служебная папка ArtistCover с обложками исполнителей. Поле обязательно.</string>
     <string name="source_folder_invalid">Проверьте путь к папке: только буквы, цифры, пробелы и «/».</string>
     <string name="first_run_connect">Подключить</string>
     <string name="first_run_indexing_title">Читаю вашу музыку…</string>

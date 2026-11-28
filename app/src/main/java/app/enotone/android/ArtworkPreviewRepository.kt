@@ -13,7 +13,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
@@ -645,7 +644,7 @@ internal class ArtworkPreviewRepository(context: Context) {
         private val NO_ART_DIGEST = "0".repeat(64)
         private val VIEW_SIDES = intArrayOf(192, 384, 512, 1200)
         private val HEX = Regex("[0-9a-f]{64}")
-        private val imageSlots = Semaphore(2)
+        private val imageSlots = ArtworkDownloadSlots.slots
         private val clearLock = Mutex()
         private val sourceLocks = Array(32) { Mutex() }
         private val albumLocks = Array(32) { Mutex() }

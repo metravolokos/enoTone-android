@@ -29,6 +29,7 @@ internal class AndroidLibraryIndexingGateway(
             val listing = client.list(login.email, login.password)
             val store = LibrarySnapshotStore(container.database)
             val plan = store.save(login.email, listing, login.endpoint.rootFolder)
+            refreshArtistCovers(login, client)
             invalidateChangedArtwork(login.email, plan)
             // Новые и изменённые треки видны открытым экранам сразу, ещё до чтения тегов.
             LibraryDataRevision.bump()
@@ -42,6 +43,29 @@ internal class AndroidLibraryIndexingGateway(
                 pendingTags = pending,
                 presentTracks = presentTracks,
             )
+        }
+    }
+
+    /**
+     * ADR-0107: one extra Depth:1 PROPFIND of `<root>/ArtistCover`. The audio
+     * listing is already saved and its absence tracking is unaffected. A missing
+     * folder (404) clears the registry; any other failure keeps the previous one.
+     */
+    private suspend fun refreshArtistCovers(
+        login: StoredWebDavLogin,
+        client: FlatLibraryWebDavClient,
+    ) {
+        try {
+            val covers = client.listArtistCovers(login.email, login.password)
+            val diff = container.artistCoverRegistry.reconcile(covers.files)
+            if (diff.totalChanges > 0) {
+                // A changed version must not keep showing a resident old portrait.
+                container.artistArtworkRepository.onRegistryChanged()
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            // Performer portraits are optional and never break the audio import.
         }
     }
 

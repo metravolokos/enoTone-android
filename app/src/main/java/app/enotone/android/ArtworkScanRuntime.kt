@@ -54,4 +54,15 @@ internal object ArtworkScanRuntime : ArtworkScanStatusPort {
         if (state != ArtworkScanState.RUNNING) pending = null
         status.value = ArtworkScanStatus(state, completed, total, terminating)
     }
+
+    /**
+     * Opens one more bounded pass after a genuinely completed album pass
+     * (ADR-0107). Never overrides STOPPED/PAUSED or a pending stop signal.
+     */
+    @Synchronized fun continueAfterComplete(): Boolean {
+        val current = status.value
+        if (current.state != ArtworkScanState.COMPLETE || !current.terminating) return false
+        status.value = ArtworkScanStatus(ArtworkScanState.RUNNING, 0, 0)
+        return true
+    }
 }

@@ -36,7 +36,6 @@ import androidx.compose.ui.unit.dp
 import app.enotone.android.core.ui.component.EnoBlurState
 import app.enotone.android.core.ui.component.EnoCollapsingStrip
 import app.enotone.android.core.ui.component.EnoIcons
-import app.enotone.android.core.ui.component.EnoLetterAvatar
 import app.enotone.android.core.ui.component.EnoPill
 import app.enotone.android.core.ui.component.EnoRoundButton
 import app.enotone.android.core.ui.component.EnoTrackRow
@@ -56,6 +55,7 @@ internal fun ArtistDetailScreen(
     artworkRepository: ArtworkPreviewRepository,
     accountEmail: String,
     appPassword: String,
+    artistArtworkRepository: ArtistArtworkRepository? = null,
     contentPadding: PaddingValues,
     onOpenDetail: (LibraryDetail) -> Unit,
     blur: EnoBlurState? = null,
@@ -102,9 +102,10 @@ internal fun ArtistDetailScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Spacer(Modifier.height(48.dp))
-                    EnoLetterAvatar(
+                    ArtistPortrait(
                         name = artist.name,
-                        contentDescription = artist.name,
+                        repository = artistArtworkRepository,
+                        sidePx = 512,
                         size = 132.dp,
                     )
                     Spacer(Modifier.height(18.dp))
@@ -239,7 +240,14 @@ internal fun ArtistDetailScreen(
     }
     if (queueActionsExpanded) {
         QueueActionsSheet(artist.name, plan.songs, actions, { queueActionsExpanded = false }) {
-            EnoLetterAvatar(name = artist.name, contentDescription = artist.name, size = 56.dp)
+            // The sheet never starts a new GET; the header has already loaded this name.
+            ArtistPortrait(
+                name = artist.name,
+                repository = artistArtworkRepository,
+                sidePx = 96,
+                size = 56.dp,
+                allowNetwork = false,
+            )
         }
     }
     openedActions?.let { track ->

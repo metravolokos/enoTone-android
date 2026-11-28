@@ -25,7 +25,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.enotone.android.core.ui.component.EnoIcons
-import app.enotone.android.core.ui.component.EnoLetterAvatar
 import app.enotone.android.core.ui.theme.EnoColors
 import app.enotone.library.LibraryPage
 import app.enotone.library.OfflineLibraryGroup
@@ -54,6 +53,7 @@ internal fun LibraryPerformerRow(
     group: OfflineLibraryGroup,
     artistPlan: ArtistDetailPlan?,
     albumCount: Int,
+    artistArtworkRepository: ArtistArtworkRepository? = null,
     onClick: () -> Unit,
 ) {
     val compilation = section == LibraryPage.ALBUM_ARTISTS &&
@@ -87,7 +87,12 @@ internal fun LibraryPerformerRow(
                 )
             }
         } else {
-            EnoLetterAvatar(name = group.name, contentDescription = group.name, size = 48.dp)
+            ArtistPortrait(
+                name = group.name,
+                repository = artistArtworkRepository,
+                sidePx = 96,
+                size = 48.dp,
+            )
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(

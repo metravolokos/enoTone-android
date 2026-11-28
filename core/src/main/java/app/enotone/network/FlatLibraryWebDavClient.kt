@@ -69,20 +69,9 @@ class FlatLibraryWebDavClient(
             if (response.status.value != 207) {
                 throw FlatWebDavHttpError(response.status.value)
             }
-            // Bounded read: even a malicious server cannot allocate an unbounded XML body.
-            val channel = response.bodyAsChannel()
-            val output = ByteArrayOutputStream()
-            val buffer = ByteArray(16 * 1024)
-            while (true) {
-                val count = channel.readAvailable(buffer)
-                if (count == -1) break
-                if (count == 0) continue
-                if (output.size() > MAX_XML_BYTES - count) {
-                    throw IOException("WebDAV XML exceeds temporary size limit")
-                }
-                output.write(buffer, 0, count)
-            }
-            FlatWebDavListingParser(endpoint).parse(ByteArrayInputStream(output.toByteArray()))
+            FlatWebDavListingParser(endpoint).parse(
+                ByteArrayInputStream(readBoundedXml(response)),
+            )
         } catch (e: CancellationException) {
             throw e
         } catch (e: FlatWebDavHttpError) {
@@ -93,11 +82,72 @@ class FlatLibraryWebDavClient(
         }
     }
 
+    /**
+     * ONE additional Depth:1 PROPFIND of `<root>/ArtistCover` (ADR-0107). A missing
+     * folder (404) is not an error. The audio listing and its absence tracking are
+     * untouched: this call never contributes to `completeForAbsenceTracking`.
+     */
+    suspend fun listArtistCovers(
+        email: String,
+        appPassword: String,
+    ): ArtistCoverListing = withContext(Dispatchers.IO) {
+        require(email.isNotBlank() && appPassword.isNotBlank()) { "Missing credentials" }
+        val credentialBytes = (email.trim() + ":" + appPassword).toByteArray(StandardCharsets.UTF_8)
+        val auth = try {
+            "Basic " + Base64.getEncoder().encodeToString(credentialBytes)
+        } finally {
+            credentialBytes.fill(0)
+        }
+        val folderUrl = endpoint.rootUrl + ARTIST_FOLDER + "/"
+        try {
+            val response = client.request(folderUrl) {
+                method = HttpMethod("PROPFIND")
+                header(HttpHeaders.Authorization, auth)
+                header("Depth", "1")
+                val xml = """<?xml version="1.0"?><d:propfind xmlns:d="DAV:"><d:prop><d:resourcetype/><d:getetag/><d:getcontentlength/><d:getlastmodified/></d:prop></d:propfind>"""
+                setBody(TextContent(xml, ContentType.Application.Xml))
+            }
+            if (response.status.value == 404) return@withContext ArtistCoverListing.EMPTY
+            if (response.status.value != 207) {
+                throw FlatWebDavHttpError(response.status.value)
+            }
+            ArtistCoverListingParser(endpoint).parse(
+                ByteArrayInputStream(readBoundedXml(response)),
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: FlatWebDavHttpError) {
+            throw e
+        } catch (_: Exception) {
+            throw IOException("WebDAV artist-cover listing failed; inspect sanitized HTTP status")
+        }
+    }
+
+    /** Bounded read: even a malicious server cannot allocate an unbounded XML body. */
+    private suspend fun readBoundedXml(
+        response: io.ktor.client.statement.HttpResponse,
+    ): ByteArray {
+        val channel = response.bodyAsChannel()
+        val output = ByteArrayOutputStream()
+        val buffer = ByteArray(16 * 1024)
+        while (true) {
+            val count = channel.readAvailable(buffer)
+            if (count == -1) break
+            if (count == 0) continue
+            if (output.size() > MAX_XML_BYTES - count) {
+                throw IOException("WebDAV XML exceeds temporary size limit")
+            }
+            output.write(buffer, 0, count)
+        }
+        return output.toByteArray()
+    }
+
     override fun close() {
         client.close()
     }
 
     private companion object {
         const val MAX_XML_BYTES = 16 * 1024 * 1024
+        const val ARTIST_FOLDER = "ArtistCover"
     }
 }
