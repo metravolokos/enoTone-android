@@ -91,7 +91,12 @@ private fun AccountLoginFields(
 ) {
     OutlinedTextField(
         value = account.email, onValueChange = onEmailChange,
-        label = { Text(stringResource(R.string.email)) },
+        label = {
+            Text(stringResource(
+                if (account.provider == CloudProvider.YANDEX) R.string.yandex_username
+                else R.string.email,
+            ))
+        },
         modifier = Modifier.fillMaxWidth(), singleLine = true,
         enabled = !account.busy,
         readOnly = account.reauthenticationEmail != null,
@@ -117,7 +122,8 @@ private fun AccountLoginFields(
     Button(
         modifier = Modifier.fillMaxWidth(),
         enabled = !account.busy &&
-            account.email.isNotBlank() && account.password.isNotBlank(),
+            account.email.isNotBlank() && account.password.isNotBlank() &&
+            account.folder.isNotBlank(),
         onClick = onVerify,
     ) {
         Text(stringResource(if (account.checking)

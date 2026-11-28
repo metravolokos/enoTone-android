@@ -69,6 +69,7 @@ internal fun FirstRunRoute(
             onPasswordChange = accountModel::onPasswordChanged,
             onConnect = accountModel::verifyConnection,
             onFolderChange = accountModel::onFolderChanged,
+            onProviderChange = accountModel::onProviderChanged,
             onListenWhileReading = { completeFirstRun(preferences) { firstRunCompleted = it } },
             onRetryNow = {
                 firstRunError = null

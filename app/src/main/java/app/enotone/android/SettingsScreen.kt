@@ -207,6 +207,7 @@ internal fun DiagnosticScreen(openNowPlayingRequest: Int = 0) {
                     val version = remember(appContext) { appVersionName(appContext) }
                     SettingsHomeContent(
                         version = version,
+                        cloudProviderLabel = stringResource(account.provider.labelRes()),
                         cloudContent = {
                             AccountSettingsSection(
                                 account = account,
@@ -253,6 +254,7 @@ internal fun DiagnosticScreen(openNowPlayingRequest: Int = 0) {
 @Composable
 internal fun SettingsHomeContent(
     version: String,
+    cloudProviderLabel: String,
     cloudContent: @Composable ColumnScope.() -> Unit,
     mediaContent: @Composable ColumnScope.() -> Unit,
     appearanceContent: @Composable ColumnScope.() -> Unit,
@@ -266,7 +268,16 @@ internal fun SettingsHomeContent(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         SettingsBrandHeader(version)
-        SettingsGroup(stringResource(R.string.settings_group_cloud)) {
+        SettingsGroup(
+            title = stringResource(R.string.settings_group_cloud),
+            trailing = {
+                Text(
+                    cloudProviderLabel,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            },
+        ) {
             cloudContent()
             Text(stringResource(R.string.settings_group_library),
                 style = MaterialTheme.typography.titleMedium)
