@@ -6,10 +6,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -25,6 +29,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -54,6 +59,7 @@ internal fun FirstRunExperience(
     onPasswordChange: (String) -> Unit,
     onConnect: () -> Unit,
     onFolderChange: (String) -> Unit = {},
+    onProviderChange: (CloudProvider) -> Unit = {},
     onListenWhileReading: () -> Unit,
     onRetryNow: () -> Unit,
     onGoToMusic: () -> Unit,
@@ -70,6 +76,7 @@ internal fun FirstRunExperience(
                 onPasswordChange = onPasswordChange,
                 onConnect = onConnect,
                 onFolderChange = onFolderChange,
+                onProviderChange = onProviderChange,
             )
             FirstRunPhase.INDEXING -> FirstRunIndexing(
                 indexing = indexing,
@@ -106,6 +113,7 @@ private fun FirstRunLogin(
     onPasswordChange: (String) -> Unit,
     onConnect: () -> Unit,
     onFolderChange: (String) -> Unit,
+    onProviderChange: (CloudProvider) -> Unit,
 ) {
     EnoStateView(
         pose = BanditPose.SITTING,
@@ -115,11 +123,14 @@ private fun FirstRunLogin(
             label = stringResource(R.string.first_run_connect),
             onClick = onConnect,
             fillWidth = true,
-            enabled = !account.signOutFailed,
+            // Папка обязательна (ADR-0106); проверку значений оставляем в модели.
+            enabled = !account.signOutFailed && account.folder.isNotBlank(),
         ),
         modifier = Modifier.fillMaxSize().padding(top = LOGIN_TOP_PADDING),
         content = {
-            FirstRunLoginFields(account, onEmailChange, onPasswordChange, onFolderChange)
+            FirstRunLoginFields(
+                account, onEmailChange, onPasswordChange, onFolderChange, onProviderChange,
+            )
         },
     )
 }
@@ -130,17 +141,47 @@ private fun ColumnScope.FirstRunLoginFields(
     onEmailChange: (String) -> Unit,
     onPasswordChange: (String) -> Unit,
     onFolderChange: (String) -> Unit,
+    onProviderChange: (CloudProvider) -> Unit,
 ) {
+    val providerChangeEnabled = !account.busy && !account.signOutFailed &&
+        account.reauthenticationEmail == null
     Column(
         modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        // Выбор облака — два текстовых пункта без иконок: владелец утвердил этот минимальный вид.
+        Row(
+            modifier = Modifier.fillMaxWidth().selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            ProviderChoice(
+                label = stringResource(R.string.provider_mailru),
+                selected = account.provider == CloudProvider.MAILRU,
+                enabled = providerChangeEnabled,
+                testTag = FIRST_RUN_PROVIDER_MAILRU,
+                onClick = { onProviderChange(CloudProvider.MAILRU) },
+            )
+            ProviderChoice(
+                label = stringResource(R.string.provider_yandex),
+                selected = account.provider == CloudProvider.YANDEX,
+                enabled = providerChangeEnabled,
+                testTag = FIRST_RUN_PROVIDER_YANDEX,
+                onClick = { onProviderChange(CloudProvider.YANDEX) },
+            )
+        }
         FirstRunField(
             value = account.email,
             onValueChange = onEmailChange,
-            label = stringResource(R.string.first_run_email),
+            label = stringResource(
+                if (account.provider == CloudProvider.YANDEX) R.string.yandex_username
+                else R.string.first_run_email,
+            ),
             enabled = !account.busy && !account.signOutFailed,
             readOnly = account.reauthenticationEmail != null,
+            // Логин Яндекс.ID может не содержать `@` — почтовая клавиатура мешает вводу.
+            keyboardType = if (account.provider == CloudProvider.YANDEX)
+                KeyboardType.Text else KeyboardType.Email,
+            autoCorrectEnabled = account.provider != CloudProvider.YANDEX,
         )
         FirstRunField(
             value = account.password,
@@ -148,6 +189,7 @@ private fun ColumnScope.FirstRunLoginFields(
             label = stringResource(R.string.first_run_app_password),
             password = true,
             enabled = !account.busy && !account.signOutFailed,
+            autoCorrectEnabled = false,
         )
         // Папка с музыкой (ADR-0106): источник задаётся до первого импорта.
         FirstRunField(
@@ -156,12 +198,22 @@ private fun ColumnScope.FirstRunLoginFields(
             label = stringResource(R.string.source_folder),
             enabled = !account.busy && !account.signOutFailed,
             readOnly = account.reauthenticationEmail != null,
+            keyboardType = KeyboardType.Text,
+            autoCorrectEnabled = false,
             testTag = FIRST_RUN_FOLDER_FIELD,
         )
-        // Обычный пароль Mail.ru не подходит: WebDAV требует отдельный пароль приложения.
+        Text(
+            text = stringResource(R.string.source_folder_hint),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodySmall,
+        )
+        // Обычный пароль не подходит: WebDAV требует отдельный пароль приложения.
         // Без этой подсказки первый запуск упирается в отказ без объяснения причины.
         Text(
-            text = stringResource(R.string.first_run_app_password_hint),
+            text = stringResource(
+                if (account.provider == CloudProvider.YANDEX) R.string.yandex_app_password_hint
+                else R.string.first_run_app_password_hint,
+            ),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodySmall,
         )
@@ -190,6 +242,40 @@ private fun ColumnScope.FirstRunLoginFields(
 }
 
 @Composable
+private fun ProviderChoice(
+    label: String,
+    selected: Boolean,
+    enabled: Boolean,
+    testTag: String,
+    onClick: () -> Unit,
+) {
+    // Один кликабельный узел: вложенный TextButton давал бы два обработчика и конфликт ролей.
+    Box(
+        modifier = Modifier
+            .heightIn(min = PROVIDER_MIN_HEIGHT)
+            .selectable(
+                selected = selected,
+                enabled = enabled,
+                role = Role.RadioButton,
+                onClick = onClick,
+            )
+            .semantics { contentDescription = label }
+            .testTag(testTag)
+            .padding(horizontal = PROVIDER_HORIZONTAL_PADDING),
+        contentAlignment = Alignment.Center,
+    ) {
+        val color = if (selected) EnoColors.accentText else EnoColors.textSecondary
+        Text(
+            text = label,
+            color = if (enabled) color else color.copy(alpha = DISABLED_CONTENT_ALPHA),
+            style = MaterialTheme.typography.labelLarge.copy(
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            ),
+        )
+    }
+}
+
+@Composable
 private fun FirstRunField(
     value: String,
     onValueChange: (String) -> Unit,
@@ -197,6 +283,8 @@ private fun FirstRunField(
     enabled: Boolean,
     password: Boolean = false,
     readOnly: Boolean = false,
+    keyboardType: KeyboardType = KeyboardType.Email,
+    autoCorrectEnabled: Boolean = true,
     testTag: String = if (password) FIRST_RUN_PASSWORD_FIELD else FIRST_RUN_EMAIL_FIELD,
 ) {
     val shape = RoundedCornerShape(FIELD_RADIUS)
@@ -226,7 +314,8 @@ private fun FirstRunField(
             visualTransformation = if (password) PasswordVisualTransformation()
                 else VisualTransformation.None,
             keyboardOptions = KeyboardOptions(
-                keyboardType = if (password) KeyboardType.Password else KeyboardType.Email,
+                keyboardType = if (password) KeyboardType.Password else keyboardType,
+                autoCorrectEnabled = autoCorrectEnabled,
             ),
             modifier = Modifier.fillMaxWidth()
                 .padding(top = 1.dp)
@@ -360,8 +449,13 @@ private val INDEXING_TOP_PADDING = 150.dp
 private val DONE_TOP_PADDING = 150.dp
 private val FIELD_RADIUS = 18.dp
 private val PROGRESS_HEIGHT = 8.dp
+private val PROVIDER_MIN_HEIGHT = 48.dp
+private val PROVIDER_HORIZONTAL_PADDING = 12.dp
+private const val DISABLED_CONTENT_ALPHA = 0.38f
 
 internal const val FIRST_RUN_EMAIL_FIELD = "first_run_email_field"
 internal const val FIRST_RUN_PASSWORD_FIELD = "first_run_password_field"
 internal const val FIRST_RUN_FOLDER_FIELD = "first_run_folder_field"
+internal const val FIRST_RUN_PROVIDER_MAILRU = "first_run_provider_mailru"
+internal const val FIRST_RUN_PROVIDER_YANDEX = "first_run_provider_yandex"
 internal const val FIRST_RUN_PROGRESS = "first_run_progress"

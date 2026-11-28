@@ -4,6 +4,7 @@ import androidx.media3.exoplayer.source.MediaPeriod
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.upstream.Allocator
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Test
 import java.lang.reflect.Proxy
 
@@ -69,6 +70,30 @@ class WebDavMedia3DataSourceFactoryTest {
 
         retained.releasePeriod(countedPeriod)
         assertEquals(99, factory.routeCount)
+    }
+
+    @Test fun loginWithoutEmailSeparatorIsAccepted() {
+        // Логин Яндекса может не содержать `@` (ADR-0106).
+        val factory = WebDavMedia3DataSource.Factory("yandex-login", "fixture-password", listOf(track(1)))
+        assertEquals(1, factory.routeCount)
+    }
+
+    @Test fun colonInLoginIsRejected() {
+        assertThrows(IllegalArgumentException::class.java) {
+            WebDavMedia3DataSource.Factory("login:password", "fixture-password", listOf(track(1)))
+        }
+    }
+
+    @Test fun colonInAddressWithAtRemainsAccepted() {
+        // Историческое правило принимало любую почту с `@`, даже содержащую `:`.
+        val factory = WebDavMedia3DataSource.Factory("a:b@example.test", "fixture-password", listOf(track(1)))
+        assertEquals(1, factory.routeCount)
+    }
+
+    @Test fun whitespaceLoginWithoutAtIsRejected() {
+        assertThrows(IllegalArgumentException::class.java) {
+            WebDavMedia3DataSource.Factory("two words", "fixture-password", listOf(track(1)))
+        }
     }
 
     private fun mediaSource(period: MediaPeriod): MediaSource = Proxy.newProxyInstance(

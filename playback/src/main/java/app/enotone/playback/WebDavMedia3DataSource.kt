@@ -13,6 +13,7 @@ import androidx.media3.exoplayer.source.MediaPeriod
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.source.WrappingMediaSource
 import androidx.media3.exoplayer.upstream.Allocator
+import app.enotone.android.AccountIdentifier
 import app.enotone.android.SourceEndpoint
 import java.io.IOException
 import java.io.InputStream
@@ -190,7 +191,10 @@ internal class WebDavMedia3DataSource(
         private val mediaPeriodRefs = mutableMapOf<String, Int>()
 
         init {
-            require(email.contains('@') && appPassword.isNotBlank()) {
+            // Историческое правило принимало любую почту с `@`; логин Яндекса может быть
+            // без `@` (ADR-0106), поэтому дополнительно проверяем по общей норме.
+            require((email.contains('@') || AccountIdentifier.isValid(email)) &&
+                appPassword.isNotBlank()) {
                 "Playback credentials required"
             }
             files.putAll(WebDavPlaylistRoutes.index(tracks, endpoint))

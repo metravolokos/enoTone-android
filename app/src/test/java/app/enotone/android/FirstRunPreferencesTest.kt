@@ -77,4 +77,36 @@ class FirstRunPreferencesTest {
         assertEquals(false, FirstRunPreferences(context).firstRunCompleted())
         assertFalse(FirstRunPreferences(context).reauthenticationRequired())
     }
+
+    @Test fun `source provider marker round-trips and defaults to mailru`() {
+        val preferences = FirstRunPreferences(context)
+        assertEquals("missing marker is the historic Mail.ru source",
+            CloudProvider.MAILRU, preferences.sourceProvider())
+
+        preferences.setSourceProvider(CloudProvider.YANDEX)
+        assertEquals(CloudProvider.YANDEX, FirstRunPreferences(context.applicationContext).sourceProvider())
+
+        preferences.setSourceProvider(CloudProvider.MAILRU)
+        assertEquals(CloudProvider.MAILRU, FirstRunPreferences(context).sourceProvider())
+    }
+
+    @Test fun `unknown stored provider falls back to mailru`() {
+        context.getSharedPreferences(ACCOUNT_STATE_PREFERENCES, Context.MODE_PRIVATE)
+            .edit().putString("source_provider", "REMOVED_PROVIDER").commit()
+
+        assertEquals(CloudProvider.MAILRU, FirstRunPreferences(context).sourceProvider())
+    }
+
+    @Test fun `source provider survives the sign out reset`() {
+        FirstRunPreferences(context).apply {
+            setSourceProvider(CloudProvider.YANDEX)
+            setFirstRunCompleted(true)
+            setReauthenticationRequired(true)
+        }
+
+        FirstRunPreferences(context.applicationContext).resetAfterSignOut()
+
+        assertEquals("sign out must not silently switch the user's source",
+            CloudProvider.YANDEX, FirstRunPreferences(context).sourceProvider())
+    }
 }

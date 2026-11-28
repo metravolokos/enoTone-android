@@ -25,6 +25,12 @@ private const val HTTP_STATUS_FORBIDDEN = 403
 internal interface AccountSettingsGateway {
     suspend fun restore(): StoredWebDavLogin?
 
+    /** Сервис, выбранный до входа (ADR-0106). Реализации без него остаются на Mail.ru. */
+    suspend fun sourceProvider(): CloudProvider = CloudProvider.DEFAULT
+
+    /** Запоминает сервис до записи хранилища (ADR-0106). Реализации без него ничего не пишут. */
+    suspend fun setSourceProvider(provider: CloudProvider) = Unit
+
     suspend fun reauthenticationRequired(): Boolean = false
 
     suspend fun markReauthenticationRequired() = Unit
@@ -70,6 +76,14 @@ internal class AndroidAccountSettingsGateway(
                 container.accountSession.failSignOut(LibrarySnapshotPlanner.accountKey(saved.email))
             }
         }
+    }
+
+    override suspend fun sourceProvider(): CloudProvider = withContext(container.io) {
+        FirstRunPreferences(context).sourceProvider()
+    }
+
+    override suspend fun setSourceProvider(provider: CloudProvider) = withContext(container.io) {
+        FirstRunPreferences(context).setSourceProvider(provider)
     }
 
     override suspend fun reauthenticationRequired(): Boolean = withContext(container.io) {
@@ -212,8 +226,10 @@ internal data class AccountUiState(
     /** Редактируемые поля формы входа: до проверки никуда не передаются. */
     val email: String = "",
     val password: String = "",
-    /** Папка с музыкой в облаке Mail.ru (ADR-0106); менять можно только до входа. */
-    val folder: String = DEFAULT_FOLDER,
+    /** Выбранный сервис (ADR-0106); менять можно только до входа. Определяет адрес WebDAV. */
+    val provider: CloudProvider = CloudProvider.DEFAULT,
+    /** Папка с музыкой в облаке выбранного провайдера (ADR-0106); обязательна и задаётся вручную. */
+    val folder: String = "",
     /** A reauthentication form is pinned to the saved account until the user signs out. */
     val reauthenticationEmail: String? = null,
     /** Подтверждённый вход: восстановлен из Keystore или успешно проверен и сохранён. */
@@ -246,11 +262,6 @@ internal data class AccountUiState(
 @Suppress("TooManyFunctions") // Account form actions (email/password/folder/verify/sign-out) are one cohesive surface.
 internal class AccountSettingsViewModel(
     private val gateway: AccountSettingsGateway,
-    /**
-     * Servername for the account form (ADR-0106). Slice A1 exposes only Cloud.Mail.ru;
-     * the folder field on top of it is user-editable.
-     */
-    private val origin: String = SourceEndpoint.MAILRU_ALL_MUSIC.origin,
 ) : ViewModel() {
     private val mutable = MutableStateFlow(AccountUiState())
     val state: StateFlow<AccountUiState> = mutable.asStateFlow()
@@ -266,28 +277,39 @@ internal class AccountSettingsViewModel(
                 if (pending && saved == null) {
                     if (gateway.recoverPendingSignOut()) {
                         // The marker was cleared only after the idempotent vault tail succeeded.
-                        mutable.update { it.copy(signOutFailed = false, error = null) }
+                        val provider = gateway.sourceProvider()
+                        mutable.update {
+                            it.copy(signOutFailed = false, error = null, provider = provider)
+                        }
                     } else {
                         // Legacy/ambiguous state remains blocked; an empty vault alone is not proof.
                         mutable.update { it.copy(signOutFailed = true, error = AccountError.SIGN_OUT) }
                     }
                 } else if (saved == null) {
                     if (!gateway.reauthenticationRequired()) {
-                        mutable.update { it.copy(restoreCompletedWithoutCredentials = true) }
+                        val provider = gateway.sourceProvider()
+                        mutable.update {
+                            it.copy(restoreCompletedWithoutCredentials = true, provider = provider)
+                        }
                     }
                 } else {
+                    // Сохранённый вход помнит свой сервис; неизвестный адрес — Mail.ru.
+                    val provider = CloudProvider.fromOrigin(saved.endpoint.origin)
+                        ?: CloudProvider.DEFAULT
                     if (pending) {
                         activeEmail = saved.email
                         // Keep the previous sign-out recovery path higher priority than re-login.
                         mutable.update {
                             it.copy(email = saved.email, password = saved.password, active = saved,
-                                loggedIn = true, signOutFailed = true, error = AccountError.SIGN_OUT)
+                                provider = provider, loggedIn = true, signOutFailed = true,
+                                error = AccountError.SIGN_OUT)
                         }
                     } else if (gateway.reauthenticationRequired()) {
                         // Keep the email for the form; the rejected secret is never used as a working login.
-                        // Pinned folder: the saved source must not be silently replaced on re-login.
+                        // Pinned provider and folder: the saved source must not be silently replaced on re-login.
                         mutable.update {
                             it.copy(email = saved.email, password = "", active = null, loggedIn = false,
+                                provider = provider,
                                 folder = saved.endpoint.userFolder(),
                                 reauthenticationEmail = saved.email)
                         }
@@ -296,6 +318,7 @@ internal class AccountSettingsViewModel(
                         // Рабочий вход — только сохранённый; правки полей во время восстановления не применяются.
                         mutable.update {
                             it.copy(email = saved.email, password = saved.password, active = saved,
+                                provider = provider,
                                 folder = saved.endpoint.userFolder(), loggedIn = true,
                                 signOutFailed = false)
                         }
@@ -309,7 +332,10 @@ internal class AccountSettingsViewModel(
                 // reading the secret. Skipping it left the user on a screen claiming the
                 // login was kept, with no way out.
                 if (pending && runCatching { gateway.recoverPendingSignOut() }.getOrDefault(false)) {
-                    mutable.update { it.copy(signOutFailed = false, error = null) }
+                    // A preference read must not turn a completed recovery into a crash.
+                    val provider = runCatching { gateway.sourceProvider() }
+                        .getOrDefault(CloudProvider.DEFAULT)
+                    mutable.update { it.copy(signOutFailed = false, error = null, provider = provider) }
                     return@launch
                 }
                 mutable.update {
@@ -343,6 +369,21 @@ internal class AccountSettingsViewModel(
     }
 
     /**
+     * Выбор сервиса (ADR-0106). Меняется только до входа: при активном аккаунте смена
+     * идёт через «Выйти» → повторный вход. Папку сбрасываем — она относится к сервису,
+     * и пароль тоже: секрет, введённый для одного сервиса, не должен уйти другому.
+     * Логин/почту сохраняем — её обычно переносят между сервисами без правки.
+     * В хранилище ничего не пишется: сервис запоминается только успешным входом.
+     */
+    fun onProviderChanged(provider: CloudProvider) {
+        val current = mutable.value
+        if (current.loggedIn || current.busy || current.signOutFailed ||
+            current.reauthenticationEmail != null) return
+        if (current.provider == provider) return
+        mutable.update { it.copy(provider = provider, folder = "", password = "", error = null) }
+    }
+
+    /**
      * Папка с музыкой (ADR-0106). Менять можно только до входа: при активном аккаунте
      * смена источника идёт через «Выйти» → повторный вход, а не правкой поля.
      */
@@ -372,7 +413,7 @@ internal class AccountSettingsViewModel(
     fun verifyConnection() {
         val current = mutable.value
         if (!current.canVerifyConnection()) return
-        when (val check = current.connectionCheck(activeEmail, origin)) {
+        when (val check = current.connectionCheck(activeEmail)) {
             is ConnectionCheck.Failed -> {
                 mutable.update { it.copy(error = check.error) }
             }
@@ -392,6 +433,16 @@ internal class AccountSettingsViewModel(
                     AccountVerificationResult.ACCEPTED -> {
                         if (mutable.value.reauthenticationEmail?.let { it != current.email } == true) {
                             mutable.update { it.copy(error = AccountError.OTHER_ACCOUNT) }
+                            return@launch
+                        }
+                        try {
+                            // Сервис пишем ДО хранилища: сбой записи настройки не должен
+                            // оставить сохранённый вход (Oracle, находка 7).
+                            gateway.setSourceProvider(current.provider)
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {
+                            mutable.update { it.copy(error = AccountError.STORAGE) }
                             return@launch
                         }
                         try {
@@ -472,7 +523,8 @@ internal class AccountSettingsViewModel(
                 gateway.signOut(email)
                 activeEmail = null
                 mutable.update {
-                    it.copy(email = "", password = "", folder = DEFAULT_FOLDER, loggedIn = false, active = null,
+                    // Папка относится к сервису и стирается; выбранный сервис остаётся (ADR-0106).
+                    it.copy(email = "", password = "", folder = "", loggedIn = false, active = null,
                         signOutFailed = false, reauthenticationEmail = null,
                         trackCount = 0, failureStep = null,
                         signedOutVersion = it.signedOutVersion + 1)
@@ -513,9 +565,9 @@ internal class AccountSettingsViewModel(
 private fun AccountUiState.canVerifyConnection(): Boolean =
     !isBusyOrMissingEmail() && password.isNotBlank() && error != AccountError.OTHER_ACCOUNT
 
-/** Build the source endpoint from the form folder; null when the folder is invalid. */
-private fun AccountUiState.sourceEndpoint(origin: String): SourceEndpoint? = runCatching {
-    SourceEndpoint.ofUserFolder(origin, folder)
+/** Build the source endpoint from the form provider and folder; null when the folder is invalid. */
+private fun AccountUiState.sourceEndpoint(): SourceEndpoint? = runCatching {
+    SourceEndpoint.ofUserFolder(provider.origin, folder)
 }.getOrNull()
 
 /** Outcome of validating the login form before a network probe. */
@@ -524,16 +576,13 @@ private sealed interface ConnectionCheck {
     data class Ok(val endpoint: SourceEndpoint) : ConnectionCheck
 }
 
-private fun AccountUiState.connectionCheck(activeEmail: String?, origin: String): ConnectionCheck =
+private fun AccountUiState.connectionCheck(activeEmail: String?): ConnectionCheck =
     if (belongsToAnotherAccount(activeEmail)) {
         ConnectionCheck.Failed(AccountError.OTHER_ACCOUNT)
     } else {
-        sourceEndpoint(origin)?.let(ConnectionCheck::Ok)
+        sourceEndpoint()?.let(ConnectionCheck::Ok)
             ?: ConnectionCheck.Failed(AccountError.BAD_FOLDER)
     }
-
-/** Folder path shown to the user (no leading slash); the endpoint adds the root separator. */
-private const val DEFAULT_FOLDER = "AllMusic"
 
 /**
  * User-facing folder for the form: the endpoint stores [SourceEndpoint.rootFolder] already

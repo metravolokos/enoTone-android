@@ -17,6 +17,7 @@ import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
@@ -176,6 +177,7 @@ class FirstRunAccountErrorUiTest {
             onEmailChange = accountModel::onEmailChanged,
             onPasswordChange = accountModel::onPasswordChanged,
             onConnect = accountModel::verifyConnection,
+            onFolderChange = accountModel::onFolderChanged,
             onListenWhileReading = {},
             onRetryNow = {},
             onGoToMusic = {},
@@ -194,6 +196,8 @@ class FirstRunAccountErrorUiTest {
     private fun enterCredentials() {
         rule.onNodeWithContentDescription("Почта").performTextInput("bandit@example.invalid")
         rule.onNodeWithContentDescription("Пароль для внешнего приложения").performTextInput("bad-password")
+        // Папка обязательна (ADR-0106): без неё «Подключить» заблокирован.
+        rule.onNodeWithTag(FIRST_RUN_FOLDER_FIELD).performTextInput("AllMusic")
     }
 
     private fun submitAndWait(model: AccountSettingsViewModel, expected: AccountError, text: String) {

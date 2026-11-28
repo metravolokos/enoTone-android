@@ -1,11 +1,11 @@
 package app.enotone.library
 
+import app.enotone.android.AccountIdentifier
 import app.enotone.database.RemoteTrackEntity
 import app.enotone.network.FlatWebDavListing
 import app.enotone.network.RemoteAudioFile
 import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
-import java.util.Locale
 
 /** Contains only safe numeric statistics for diagnostic reporting. */
 data class SnapshotPlan(
@@ -20,11 +20,11 @@ data class SnapshotPlan(
 )
 
 object LibrarySnapshotPlanner {
-    fun accountKey(email: String): String {
-        val normalized = email.trim().lowercase(Locale.ROOT)
-        require(normalized.isNotEmpty() && normalized.contains('@')) { "Invalid account identifier" }
-        return sha256(normalized)
-    }
+    /**
+     * Ключ аккаунта — хэш нормализованного идентификатора (ADR-0106). Для почты
+     * правило прежнее (trim + lowercase); логин Яндекса без `@` тоже допустим.
+     */
+    fun accountKey(email: String): String = sha256(AccountIdentifier.normalizeAccountKey(email))
 
     /** Identity is independent of ETag/mtime so metadata can survive an unchanged rescan. */
     fun trackId(sourceKey: String, encodedPath: String): String =

@@ -30,6 +30,25 @@ internal class FirstRunPreferences(context: Context) {
         }
     }
 
+    /**
+     * Выбранный сервис (ADR-0106, фаза B). Хранится только имя провайдера —
+     * никаких секретов, адресов WebDAV и путей к личной музыке. Неизвестное
+     * значение — Mail.ru. При выходе не стирается: пользователь остаётся с
+     * выбранным сервисом.
+     */
+    fun sourceProvider(): CloudProvider {
+        val stored = preferences.getString(SOURCE_PROVIDER, null) ?: return CloudProvider.DEFAULT
+        return CloudProvider.entries.firstOrNull { it.name == stored }
+            ?: CloudProvider.fromOrigin(stored)
+            ?: CloudProvider.DEFAULT
+    }
+
+    fun setSourceProvider(provider: CloudProvider) {
+        check(preferences.edit().putString(SOURCE_PROVIDER, provider.name).commit()) {
+            "Unable to persist source provider"
+        }
+    }
+
     fun resetAfterSignOut() {
         setFirstRunCompleted(false)
         setReauthenticationRequired(false)
@@ -38,6 +57,7 @@ internal class FirstRunPreferences(context: Context) {
     private companion object {
         const val FIRST_RUN_COMPLETED = "firstRunCompleted"
         const val REAUTHENTICATION_REQUIRED = "reauthentication_required"
+        const val SOURCE_PROVIDER = "source_provider"
     }
 }
 

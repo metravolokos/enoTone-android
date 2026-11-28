@@ -29,12 +29,23 @@ class AccountSettingsViewModelTest {
         var restoreFails = false
         var reauthentication = false
         var verificationResult: AccountVerificationResult? = null
+        var provider = CloudProvider.DEFAULT
+        var failSetProvider = false
+
+        /** Ordered side effects: proves the provider marker is written before the vault. */
+        val events = mutableListOf<String>()
 
         /** Endpoint captured from the endpoint-aware save/verifyOvercome overloads (ADR-0106). */
         var savedEndpoint: SourceEndpoint? = null
         var verifiedEndpoint: SourceEndpoint? = null
         override suspend fun restore(): StoredWebDavLogin? =
             if (restoreFails) error("Invalid credential envelope") else persisted
+        override suspend fun sourceProvider(): CloudProvider = provider
+        override suspend fun setSourceProvider(provider: CloudProvider) {
+            if (failSetProvider) error("Unable to persist source provider")
+            events += "setSourceProvider:${provider.name}"
+            this.provider = provider
+        }
         override suspend fun signOutPending(): Boolean = pending
         override suspend fun recoverPendingSignOut(): Boolean {
             recoverCalls++
@@ -61,11 +72,13 @@ class AccountSettingsViewModelTest {
         }
         override suspend fun save(email: String, password: String) {
             saves++
+            events += "save"
             persisted = StoredWebDavLogin(email, password)
             reauthentication = false
         }
         override suspend fun save(email: String, password: String, endpoint: SourceEndpoint) {
             saves++
+            events += "save"
             savedEndpoint = endpoint
             persisted = StoredWebDavLogin(email, password, endpoint)
             reauthentication = false
@@ -86,6 +99,7 @@ class AccountSettingsViewModelTest {
             advanceUntilIdle()
             model.onEmailChanged("example@invalid.test")
             model.onPasswordChanged("secret")
+            model.onFolderChanged("AllMusic")
             model.verifyConnection()
             advanceUntilIdle()
             assertEquals(0, fake.saves)
@@ -244,6 +258,7 @@ class AccountSettingsViewModelTest {
             advanceUntilIdle()
             model.onEmailChanged("example@invalid.test")
             model.onPasswordChanged("wrong")
+            model.onFolderChanged("AllMusic")
             model.verifyConnection()
             advanceUntilIdle()
             assertEquals(AccountError.CREDENTIALS_REJECTED, model.state.value.error)
@@ -261,6 +276,7 @@ class AccountSettingsViewModelTest {
             advanceUntilIdle()
             model.onEmailChanged("example@invalid.test")
             model.onPasswordChanged("wrong")
+            model.onFolderChanged("AllMusic")
             model.verifyConnection()
             advanceUntilIdle()
             assertEquals(AccountError.CREDENTIALS_REJECTED, model.state.value.error)
@@ -358,6 +374,7 @@ class AccountSettingsViewModelTest {
             advanceUntilIdle()
             model.onEmailChanged("new@invalid.test")
             model.onPasswordChanged("secret")
+            model.onFolderChanged("AllMusic")
             assertNull(model.state.value.workingLogin)
             model.verifyConnection()
             advanceUntilIdle()
@@ -468,6 +485,7 @@ class AccountSettingsViewModelTest {
             val fake = Fake().apply {
                 pending = true
                 recoverPending = true
+                provider = CloudProvider.YANDEX
             }
             val model = AccountSettingsViewModel(fake)
             advanceUntilIdle()
@@ -475,6 +493,8 @@ class AccountSettingsViewModelTest {
             assertEquals(1, fake.recoverCalls)
             assertFalse(model.state.value.loggedIn)
             assertFalse(model.state.value.signOutFailed)
+            assertEquals("the recovered source is the one the user last chose",
+                CloudProvider.YANDEX, model.state.value.provider)
             assertNull(model.state.value.active)
             assertFalse(model.state.value.restoring)
             assertEquals(
@@ -531,6 +551,7 @@ class AccountSettingsViewModelTest {
 
             model.onEmailChanged("new@invalid.test")
             model.onPasswordChanged("app-password")
+            model.onFolderChanged("AllMusic")
             model.verifyConnection()
             advanceUntilIdle()
 
@@ -556,6 +577,7 @@ class AccountSettingsViewModelTest {
                 pending = true
                 recoverPending = true
                 restoreFails = true
+                provider = CloudProvider.YANDEX
                 persisted = StoredWebDavLogin("example@invalid.test", "secret")
             }
             val model = AccountSettingsViewModel(fake)
@@ -564,6 +586,8 @@ class AccountSettingsViewModelTest {
             assertEquals("recovery must run despite the unreadable vault", 1, fake.recoverCalls)
             assertEquals(null, model.state.value.error)
             assertFalse("the dead end must be gone", model.state.value.signOutFailed)
+            assertEquals("the recovered source is published even on the catch path",
+                CloudProvider.YANDEX, model.state.value.provider)
             assertFalse("marker is cleared by recovery", fake.pending)
         } finally {
             Dispatchers.resetMain()
@@ -685,6 +709,163 @@ class AccountSettingsViewModelTest {
             assertEquals(custom, fake.savedEndpoint)
             assertEquals(custom, model.state.value.workingLogin?.endpoint)
             assertFalse("no sign-out happens during reauthentication", model.state.value.signOutFailed)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test fun `yandex provider builds the yandex endpoint and accepts a login without at`() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val fake = Fake().apply { accepted = true }
+            val model = AccountSettingsViewModel(fake)
+            advanceUntilIdle()
+
+            model.onProviderChanged(CloudProvider.YANDEX)
+            model.onEmailChanged("yandex-login")
+            model.onPasswordChanged("app-password")
+            model.onFolderChanged("Music")
+            model.verifyConnection()
+            advanceUntilIdle()
+
+            val expected = SourceEndpoint.ofUserFolder(CloudProvider.YANDEX.origin, "Music")
+            assertEquals(expected, fake.verifiedEndpoint)
+            assertEquals(expected, fake.savedEndpoint)
+            assertEquals(CloudProvider.YANDEX, model.state.value.provider)
+            assertTrue(model.state.value.loggedIn)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test fun `provider change clears the previously typed folder and password`() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val model = AccountSettingsViewModel(Fake())
+            advanceUntilIdle()
+
+            model.onEmailChanged("listener@example.test")
+            model.onPasswordChanged("app-password")
+            model.onFolderChanged("AllMusic")
+            assertEquals("AllMusic", model.state.value.folder)
+
+            model.onProviderChanged(CloudProvider.YANDEX)
+            assertEquals(CloudProvider.YANDEX, model.state.value.provider)
+            assertEquals("a folder belongs to one provider and must be retyped", "",
+                model.state.value.folder)
+            assertEquals("a secret typed for one provider must not be sent to another", "",
+                model.state.value.password)
+            assertEquals("the typed login is kept for the new provider",
+                "listener@example.test", model.state.value.email)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test fun `provider preference is written before the credential vault`() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val fake = Fake().apply { accepted = true }
+            val model = AccountSettingsViewModel(fake)
+            advanceUntilIdle()
+
+            model.onProviderChanged(CloudProvider.YANDEX)
+            model.onEmailChanged("yandex-login")
+            model.onPasswordChanged("app-password")
+            model.onFolderChanged("Music")
+            model.verifyConnection()
+            advanceUntilIdle()
+
+            assertEquals(listOf("setSourceProvider:YANDEX", "save"), fake.events)
+            assertEquals(1, fake.saves)
+            assertTrue(model.state.value.loggedIn)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test fun `failed provider write prevents saving the credential vault`() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val fake = Fake().apply {
+                accepted = true
+                failSetProvider = true
+            }
+            val model = AccountSettingsViewModel(fake)
+            advanceUntilIdle()
+
+            model.onEmailChanged("listener@example.test")
+            model.onPasswordChanged("app-password")
+            model.onFolderChanged("AllMusic")
+            model.verifyConnection()
+            advanceUntilIdle()
+
+            assertEquals("the vault must not be written without the provider marker", 0, fake.saves)
+            assertEquals(listOf<String>(), fake.events)
+            assertEquals(AccountError.STORAGE, model.state.value.error)
+            assertFalse(model.state.value.loggedIn)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test fun `reauthentication restores the yandex provider from the saved endpoint`() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val yandex = SourceEndpoint.ofUserFolder(CloudProvider.YANDEX.origin, "Music")
+            val fake = Fake().apply {
+                persisted = StoredWebDavLogin("yandex-login", "old-secret", yandex)
+                reauthentication = true
+            }
+            val model = AccountSettingsViewModel(fake)
+            advanceUntilIdle()
+
+            assertEquals(CloudProvider.YANDEX, model.state.value.provider)
+            assertEquals("Music", model.state.value.folder)
+            assertEquals("yandex-login", model.state.value.reauthenticationEmail)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test fun `sign out keeps the chosen provider and clears the folder`() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val fake = Fake().apply { accepted = true }
+            val model = AccountSettingsViewModel(fake)
+            advanceUntilIdle()
+
+            model.onProviderChanged(CloudProvider.YANDEX)
+            model.onEmailChanged("yandex-login")
+            model.onPasswordChanged("app-password")
+            model.onFolderChanged("Music")
+            model.verifyConnection()
+            advanceUntilIdle()
+            assertTrue(model.state.value.loggedIn)
+
+            model.requestSignOut()
+            advanceUntilIdle()
+            model.confirmSignOut()
+            advanceUntilIdle()
+
+            assertFalse(model.state.value.loggedIn)
+            assertEquals(CloudProvider.YANDEX, model.state.value.provider)
+            assertEquals("", model.state.value.folder)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test fun `empty vault restores the provider chosen before sign out`() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val fake = Fake().apply { provider = CloudProvider.YANDEX }
+            val model = AccountSettingsViewModel(fake)
+            advanceUntilIdle()
+
+            assertEquals(CloudProvider.YANDEX, model.state.value.provider)
+            assertEquals("", model.state.value.folder)
+            assertTrue(model.state.value.restoreCompletedWithoutCredentials)
         } finally {
             Dispatchers.resetMain()
         }
