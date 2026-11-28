@@ -7,14 +7,17 @@ folder such as /MP3/Collection instead of the default /AllMusic.
 import argparse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import unquote
+from xml.sax.saxutils import escape
 
 TEST_FILE = b"RIFFtest-audio-fixture"  # HTTP fixture; not a playable WAV.
 
 def multistatus(root):
     root = root.rstrip("/") or "/AllMusic"
+    # XML-escape the folder so a legal root such as "/Music & Videos" stays valid DAV.
+    href = escape(root)
     return (f'''<?xml version="1.0" encoding="UTF-8"?>
 <d:multistatus xmlns:d="DAV:">
- <d:response><d:href>{root}/</d:href><d:propstat><d:prop>
+ <d:response><d:href>{href}/</d:href><d:propstat><d:prop>
  <d:resourcetype><d:collection/></d:resourcetype><d:getetag>"fake-etag"</d:getetag>
  </d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>
 </d:multistatus>''').encode("utf-8")

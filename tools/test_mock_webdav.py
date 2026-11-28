@@ -58,5 +58,18 @@ class MockWebDavTests(unittest.TestCase):
         finally:
             Handler.root = "/AllMusic"
 
+    def test_custom_root_with_special_characters_stays_valid_xml(self):
+        # A legal folder may contain XML metacharacters; the multistatus must stay parseable.
+        from xml.etree import ElementTree
+        Handler.root = "/Music & Videos"
+        try:
+            status, _, body = self.call("PROPFIND", "/Music%20%26%20Videos", {"Depth": "1"})
+            self.assertEqual(207, status)
+            root = ElementTree.fromstring(body)  # raises on invalid XML
+            self.assertTrue(root.tag.endswith("multistatus"))
+            self.assertIn(b"&amp;", body)
+        finally:
+            Handler.root = "/AllMusic"
+
 if __name__ == "__main__":
     unittest.main()
