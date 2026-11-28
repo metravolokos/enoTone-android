@@ -25,6 +25,8 @@ internal fun TrackActionsHost(
     onDismiss: () -> Unit,
     onOpenDetail: (LibraryDetail) -> Unit,
     onRequestDetail: ((LibraryPage) -> Unit)? = null,
+    /** Источник обложки: папка выбранного аккаунта, иначе обложка чужой папки не найдётся (ADR-0106). */
+    endpoint: SourceEndpoint = SourceEndpoint.MAILRU_ALL_MUSIC,
 ) {
     val targets = remember(track, groupIndex, currentDetail) {
         TrackActionPlanner.targets(track, groupIndex, currentDetail)
@@ -67,6 +69,7 @@ internal fun TrackActionsHost(
                     appPassword = appPassword,
                     allowNetwork = false,
                     size = 56.dp,
+                    endpoint = endpoint,
                 )
             },
         ),

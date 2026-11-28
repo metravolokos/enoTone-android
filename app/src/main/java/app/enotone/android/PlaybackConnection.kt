@@ -91,8 +91,20 @@ internal interface PlaybackConnection {
     fun setNowPlayingVisible(visible: Boolean) = Unit
     fun playQueue(email: String, password: String, queue: List<QueueTrack>,
                   selectedId: String, useCache: Boolean, sourceKey: String)
+
+    /** Источник музыки (ADR-0106). Реализации без него остаются на источнике Mail.ru. */
+    fun playQueue(email: String, password: String, queue: List<QueueTrack>,
+                  selectedId: String, useCache: Boolean, sourceKey: String,
+                  endpoint: SourceEndpoint) =
+        playQueue(email, password, queue, selectedId, useCache, sourceKey)
     fun restoreQueue(email: String, password: String, queue: List<QueueTrack>,
                      saved: PersistedQueueState, useCache: Boolean, filtered: Boolean): Boolean
+
+    /** Источник музыки (ADR-0106). Реализации без него остаются на источнике Mail.ru. */
+    fun restoreQueue(email: String, password: String, queue: List<QueueTrack>,
+                     saved: PersistedQueueState, useCache: Boolean, filtered: Boolean,
+                     endpoint: SourceEndpoint): Boolean =
+        restoreQueue(email, password, queue, saved, useCache, filtered)
     /** Returns false when the local MediaSession binder is unavailable. */
     fun stopPlayback(): Boolean
 
@@ -431,16 +443,28 @@ internal class AndroidPlaybackConnection(
     }
 
     override fun playQueue(email: String, password: String, queue: List<QueueTrack>,
-                           selectedId: String, useCache: Boolean, sourceKey: String) {
+                           selectedId: String, useCache: Boolean, sourceKey: String) =
+        playQueue(email, password, queue, selectedId, useCache, sourceKey,
+            SourceEndpoint.MAILRU_ALL_MUSIC)
+
+    override fun playQueue(email: String, password: String, queue: List<QueueTrack>,
+                           selectedId: String, useCache: Boolean, sourceKey: String,
+                           endpoint: SourceEndpoint) {
         val active = checkNotNull(service) { "Playback service disconnected" }
-        active.playQueue(email, password, queue, selectedId, useCache, sourceKey)
+        active.playQueue(email, password, queue, selectedId, useCache, sourceKey, endpoint)
         publish()
     }
 
     override fun restoreQueue(email: String, password: String, queue: List<QueueTrack>,
                               saved: PersistedQueueState, useCache: Boolean,
-                              filtered: Boolean): Boolean {
-        val restored = service?.restoreQueue(email, password, queue, saved, useCache, filtered)
+                              filtered: Boolean): Boolean =
+        restoreQueue(email, password, queue, saved, useCache, filtered,
+            SourceEndpoint.MAILRU_ALL_MUSIC)
+
+    override fun restoreQueue(email: String, password: String, queue: List<QueueTrack>,
+                              saved: PersistedQueueState, useCache: Boolean,
+                              filtered: Boolean, endpoint: SourceEndpoint): Boolean {
+        val restored = service?.restoreQueue(email, password, queue, saved, useCache, filtered, endpoint)
             ?: false
         publish()
         return restored

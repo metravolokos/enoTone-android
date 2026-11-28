@@ -43,5 +43,33 @@ class MockWebDavTests(unittest.TestCase):
         for code in (401, 403, 404, 429, 500, 503):
             self.assertEqual(code, self.call("PROPFIND", f"/errors/{code}")[0])
 
+    def test_custom_root_is_served(self):
+        # ADR-0106: the mock serves a user-chosen root, not only /AllMusic.
+        Handler.root = "/MP3/Collection"
+        try:
+            status, _, body = self.call("PROPFIND", "/MP3/Collection", {"Depth": "1"})
+            self.assertEqual(207, status)
+            self.assertIn(b"/MP3/Collection/", body)
+            self.assertEqual(404, self.call("PROPFIND", "/AllMusic", {"Depth": "1"})[0])
+            range_status, headers, data = self.call(
+                "GET", "/MP3/Collection/test.wav", {"Range": "bytes=0-0"})
+            self.assertEqual(206, range_status)
+            self.assertEqual(b"R", data)
+        finally:
+            Handler.root = "/AllMusic"
+
+    def test_custom_root_with_special_characters_stays_valid_xml(self):
+        # A legal folder may contain XML metacharacters; the multistatus must stay parseable.
+        from xml.etree import ElementTree
+        Handler.root = "/Music & Videos"
+        try:
+            status, _, body = self.call("PROPFIND", "/Music%20%26%20Videos", {"Depth": "1"})
+            self.assertEqual(207, status)
+            root = ElementTree.fromstring(body)  # raises on invalid XML
+            self.assertTrue(root.tag.endswith("multistatus"))
+            self.assertIn(b"&amp;", body)
+        finally:
+            Handler.root = "/AllMusic"
+
 if __name__ == "__main__":
     unittest.main()

@@ -55,6 +55,7 @@ internal fun AlbumArtworkTile(
     subtitle: String? = group.subtitle,
     artistCarousel: Boolean = false,
     useCoreTile: Boolean = false,
+    endpoint: SourceEndpoint = SourceEndpoint.MAILRU_ALL_MUSIC,
 ) {
     // Lazy grid/list items are disposed during navigation. If we already
     // drew this source on another page, paint the RAM image immediately
@@ -71,7 +72,7 @@ internal fun AlbumArtworkTile(
             }
             if (appPassword.isNotBlank()) {
                 cover = repository.albumCover(accountEmail, appPassword,
-                    artworkGroup, requestedSide = 384) ?: cover
+                    artworkGroup, requestedSide = 384, endpoint = endpoint) ?: cover
             }
         }
     }

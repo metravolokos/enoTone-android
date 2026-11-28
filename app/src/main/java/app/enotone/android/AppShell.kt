@@ -92,6 +92,7 @@ internal fun AppMusicShell(
                         appPassword = login?.password.orEmpty(),
                         contentPadding = contentPadding,
                         onOpenDetail = onOpenDetail,
+                        endpoint = login?.endpoint ?: SourceEndpoint.MAILRU_ALL_MUSIC,
                     )
                 }
             } else when (val tab = renderedTab) {
@@ -110,6 +111,7 @@ internal fun AppMusicShell(
                             accountEmail = login?.email.orEmpty(),
                             appPassword = login?.password.orEmpty(),
                             onOpenDetail = onOpenDetail,
+                            endpoint = login?.endpoint ?: SourceEndpoint.MAILRU_ALL_MUSIC,
                         )
                     },
                 )
@@ -131,6 +133,7 @@ internal fun AppMusicShell(
                             routeActive = active,
                             routeSnapshot = snapshot,
                             onOpenSettings = onSettings,
+                            endpoint = login.endpoint,
                         )
                     }
                 }
@@ -259,7 +262,7 @@ internal fun AppNowPlaying(
     val playback = player.playback
     val login = account.libraryLogin
     val libraryModel = libraryModelOverride ?: login?.let {
-        rememberLibraryViewModel(it.email, it.password)
+        rememberLibraryViewModel(it.email, it.password, it.endpoint)
     }
     val library = libraryModel?.state?.collectAsStateWithLifecycle()?.value
     val currentTrack = playback.currentTrackId?.let { library?.groupIndex?.tracksById?.get(it) }
@@ -341,6 +344,7 @@ internal fun AppNowPlaying(
                 accountEmail = login?.email.orEmpty(),
                 appPassword = login?.password.orEmpty(),
                 allowNetwork = login != null,
+                endpoint = login?.endpoint ?: SourceEndpoint.MAILRU_ALL_MUSIC,
             )
         },
         onDismiss = { queueVisible = false },
@@ -397,6 +401,7 @@ private fun NowPlayingActionSheet(
             onDismiss = onDismiss,
             onOpenDetail = {},
             onRequestDetail = onRequestDetail,
+            endpoint = login?.endpoint ?: SourceEndpoint.MAILRU_ALL_MUSIC,
         )
     }
 }

@@ -36,6 +36,9 @@ import kotlin.random.Random
 class LibraryViewModelTest {
     private val email = "test@example.invalid"
     private var randomForQueue: Random = Random.Default
+
+    /** Источник, под которым строится модель: по умолчанию папка Mail.ru (ADR-0106). */
+    private var endpointForModel: SourceEndpoint = SourceEndpoint.MAILRU_ALL_MUSIC
     private fun id(n: Int) = n.toString(16).padStart(64, '0')
     private fun row(n: Int, title: String) =
         OfflineTrackRow(id = id(n), title = title, artist = "Исполнитель",
@@ -56,10 +59,18 @@ class LibraryViewModelTest {
 
         /** Считает обновления альбома: путь должен исполниться, а не упасть. */
         var albumRefreshes = 0
+
+        /** Источник, под которым ViewModel попросила каталог (ADR-0106). */
+        var requestedEndpoint: SourceEndpoint? = null
         override suspend fun load(email: String): LibrarySnapshot {
             loads++
             if (failure) error("synthetic failure")
             return response
+        }
+
+        override suspend fun load(email: String, endpoint: SourceEndpoint): LibrarySnapshot {
+            requestedEndpoint = endpoint
+            return load(email)
         }
         override suspend fun readSavedQueue(): PersistedQueueState? {
             reads++
@@ -174,6 +185,7 @@ class LibraryViewModelTest {
         dataRevision = revision,
         visiblePages = pages,
         queueRandom = randomForQueue,
+        endpoint = endpointForModel,
     )
 
     @Test fun restoredPlayerDetailWaitsForColdCatalogueAndRejectsMissingIds() = runTest {
@@ -665,6 +677,40 @@ class LibraryViewModelTest {
 
             assertEquals(0, requests.size)
             collection.cancel()
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    /**
+     * ADR-0106 R-1 regression guard: the ViewModel must read the catalogue under the
+     * account's configured folder, not the historic default. Dropping the endpoint
+     * from `repository.load(accountEmail, endpoint)` would load the wrong source.
+     */
+    @Test fun `library loads under the configured folder endpoint`() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val custom = SourceEndpoint(
+                "https://webdav.cloud.mail.ru", "/MP3/Collection")
+            endpointForModel = custom
+            val track = OfflineTrackRow(
+                id = id(1), title = "Кастом", artist = "Исполнитель", album = "Альбом",
+                hasStoredTagData = true,
+            )
+            val snapshot = LibrarySnapshot(
+                listOf(track),
+                mapOf(track.id to QueueTrack(track.id, track.title,
+                    "/MP3/Collection/${track.id}.mp3", 1234L, null)),
+            )
+            val repo = FakeRepository(snapshot)
+            val vm = model(this, repo)
+            advanceUntilIdle()
+
+            assertEquals("каталог должен читаться под выбранной папкой",
+                custom, repo.requestedEndpoint)
+            // The custom-path row must reach preparedById, or the track is not playable.
+            assertTrue(vm.state.value.tracks.any { it.id == track.id })
+            assertEquals(1, vm.state.value.visible.size)
         } finally {
             Dispatchers.resetMain()
         }

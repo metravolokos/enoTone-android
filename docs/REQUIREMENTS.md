@@ -97,7 +97,7 @@
 | ID | Требование | Статус | Примечание |
 |---|---|---|---|
 | R-6.1a | Экран аккаунта, «Проверить подключение» с диагностикой ошибок | ✅ | H |
-| R-6.1b | **Настраиваемый корневой путь** | ❌ | жёстко `/AllMusic`. Решение принято: [ADR-0106](DECISIONS/ADR-0106-source-endpoint-model.md) (endpoint-модель, Вариант 1), первый срез — Issue #313; код ещё не изменён |
+| R-6.1b | **Настраиваемый корневой путь** | 🟡 | [ADR-0106](DECISIONS/ADR-0106-source-endpoint-model.md) (endpoint-модель, Вариант 1). Реализация A1 — Issue #313, [PR #316](https://github.com/metravolokos/enoTone-android/pull/316): тип `SourceEndpoint`, пользовательское поле «Папка с музыкой», envelope v2 (v1 = Mail.ru `/AllMusic`). Ждёт merge и приёмки |
 | R-6.2a | Первичное сканирование с прогрессом, прерываемое и возобновляемое | ✅ | H (checkpoint, Pause/Stop) |
 | R-6.2b | Инкремент по ETag / mtime / size; удалённые помечаются | ✅ | H; `missingScans` |
 | R-6.2c | Ручное «обновить» | ✅ | H |
@@ -120,7 +120,7 @@
 | R-6.6d | **Сохранение очереди между запусками** | ✅ | Q3 (#302), ADR-0105: v1 checkpoint до 10 000 читается целиком; `PersistedQueueStateTest` проверяет обычную и shuffle-очередь 3647 без обрезки, `PlayerViewModelTest` — обычную очередь 3647 через ViewModel; сохранённые песня/позиция/repeat и авторитетный `shuffledIndices` подтверждены. Если треки удалены из Room, порядок фильтруется и индексы пересчитываются. Пара layout+position, throttling и restore budget ADR-0075/#254 сохраняются. BUG-SEEK (#304): effective duration того же `mediaId` используется в checkpoint, поэтому транзиентный `TIME_UNSET` не перезаписывает известную длительность нулём; T `PlaybackDurationMemoryTest`, `QueueDurationServiceTest.knownDurationSurvivesRealMedia3ReprepareAndCheckpoint`, `QueueDurationServiceTest.restoredDurationStaysScopedToItsTrackWhileMedia3DurationIsUnset`. PR #303; CI #46087137999, post-merge CI #46088806880; два независимых ревью PASS |
 | R-6.7 | Модель плейлистов + DAO + миграции + тесты; «Избранное» | ⏳ | Слито (#125): Room v5, FAVORITES и каскады (T `PlaylistRepositoryTest`); UI плейлистов нет |
 | R-6.8 | Настройки ИИ, безопасное хранение, интерфейсы `AiAgentGateway` / `AiToolRegistry` | ❌ | `:feature:ai` пуст |
-| R-6.9a | Экран диагностики WebDAV | ✅ | H; с ADR-0081 — «Настройки → Диагностика»: проверка соединения (PROPFIND `/`, `/AllMusic`), коды обновления медиатеки, воспроизведение/очередь; JUnit санитизации  #188: LibraryDuplicateDiagnosticsTest / DiagnosticsViewModelTest; exact-HEAD CI — PR #189. |
+| R-6.9a | Экран диагностики WebDAV | ✅ | H; с ADR-0081 — «Настройки → Диагностика»: проверка соединения (PROPFIND `/` и папки источника, [ADR-0106](DECISIONS/ADR-0106-source-endpoint-model.md)), коды обновления медиатеки, воспроизведение/очередь; JUnit санитизации  #188: LibraryDuplicateDiagnosticsTest / DiagnosticsViewModelTest; exact-HEAD CI — PR #189. |
 | R-6.9b | **Экспорт диагностического отчёта с вырезанием секретов** | ❌ | |
 | R-6.9c | Подробный лог, кольцевой буфер | ❌ | |
 

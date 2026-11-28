@@ -111,6 +111,8 @@ internal fun LibraryScreenContent(
      * Null hides the action (previews, screenshots).
      */
     onRefreshLibrary: (() -> Unit)? = null,
+    /** Источник обложек: папка выбранного аккаунта (ADR-0106). */
+    endpoint: SourceEndpoint = SourceEndpoint.MAILRU_ALL_MUSIC,
 ) {
     androidx.compose.runtime.SideEffect { LibraryAlbumDiagnostics.record(state) }
     val section = state.section
@@ -419,6 +421,7 @@ internal fun LibraryScreenContent(
                                 accountEmail = accountEmail,
                                 appPassword = appPassword,
                                 onOpen = { onOpenDetail(LibraryDetail.Album(group.key)) },
+                                endpoint = endpoint,
                             )
                         }
                     }
@@ -493,6 +496,7 @@ internal fun LibraryScreenContent(
                             refreshMessage = albumRefreshFeedback
                                 ?.takeIf { it.first == selectedGroup.key }?.second.orEmpty(),
                             onRefreshTags = { actions.onRequestAlbumRefresh(selectedGroup.key, albumRefreshSampleIds) },
+                            endpoint = endpoint,
                         )
                     }
                 }
@@ -536,6 +540,7 @@ internal fun LibraryScreenContent(
                                 accountEmail = accountEmail,
                                 appPassword = appPassword,
                                 allowNetwork = playbackState !in setOf("LOADING", "BUFFERING"),
+                                endpoint = endpoint,
                             )
                         },
                     )
@@ -604,6 +609,7 @@ internal fun LibraryScreenContent(
             appPassword = appPassword,
             onDismiss = { openedActions = null },
             onOpenDetail = onOpenDetail,
+            endpoint = endpoint,
         )
     }
 }

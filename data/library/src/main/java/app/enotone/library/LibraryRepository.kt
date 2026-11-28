@@ -1,5 +1,6 @@
 package app.enotone.library
 
+import app.enotone.android.SourceEndpoint
 import app.enotone.database.EnoToneDatabase
 import app.enotone.database.RemoteTrackEntity
 import app.enotone.playback.PersistedQueueState
@@ -18,7 +19,19 @@ data class LibrarySnapshot(
 
 interface LibraryRepository {
     suspend fun load(email: String): LibrarySnapshot
+
+    /** Источник музыки (ADR-0106). Реализации без него остаются на источнике Mail.ru. */
+    suspend fun load(email: String, endpoint: SourceEndpoint): LibrarySnapshot = load(email)
+
     suspend fun refreshAlbum(email: String, password: String, ids: List<String>): AlbumTagRefreshReport
+
+    /** Источник музыки (ADR-0106). Реализации без него остаются на источнике Mail.ru. */
+    suspend fun refreshAlbum(
+        email: String,
+        password: String,
+        ids: List<String>,
+        endpoint: SourceEndpoint,
+    ): AlbumTagRefreshReport = refreshAlbum(email, password, ids)
     suspend fun readSavedQueue(): PersistedQueueState?
 
     suspend fun saveDurationIfUnknown(
@@ -30,14 +43,19 @@ interface LibraryRepository {
 
 /** Pure conversion used by the Room implementation and ordinary JVM tests. */
 object LibraryCatalogMapper {
-    fun map(sourceKey: String, remote: List<RemoteTrackEntity>): LibrarySnapshot {
+    fun map(
+        sourceKey: String,
+        remote: List<RemoteTrackEntity>,
+        /** The configured source: a track is playable only under its own folder. */
+        endpoint: SourceEndpoint = SourceEndpoint.MAILRU_ALL_MUSIC,
+    ): LibrarySnapshot {
         val catalogue = OfflineTrackCatalog.build(sourceKey, remote)
         val byId = remote.associateBy { it.id }
         val prepared = catalogue.mapNotNull { shown ->
             val item = byId[shown.id] ?: return@mapNotNull null
             val size = item.remoteSize
             if (item.missingScans != 0 || size == null || size <= 0L) null
-            else if (runCatching { WebDavPlaybackTarget.url(item.encodedPath) }.isFailure) null
+            else if (runCatching { WebDavPlaybackTarget.url(item.encodedPath, endpoint) }.isFailure) null
             else QueueTrack(
                 id = shown.id,
                 title = shown.title,
@@ -62,18 +80,28 @@ class RoomLibraryRepository(
     private val io: CoroutineDispatcher,
     private val savedQueueReader: () -> PersistedQueueState?,
 ) : LibraryRepository {
-    override suspend fun load(email: String): LibrarySnapshot = withContext(io) {
+    override suspend fun load(email: String): LibrarySnapshot =
+        load(email, SourceEndpoint.MAILRU_ALL_MUSIC)
+
+    override suspend fun load(email: String, endpoint: SourceEndpoint): LibrarySnapshot = withContext(io) {
         val key = LibrarySnapshotPlanner.accountKey(email)
         val remote = database.remoteTrackDao().allForSource(key)
-        LibraryCatalogMapper.map(key, remote)
+        LibraryCatalogMapper.map(key, remote, endpoint)
     }
 
     override suspend fun refreshAlbum(
         email: String,
         password: String,
         ids: List<String>,
+    ): AlbumTagRefreshReport = refreshAlbum(email, password, ids, SourceEndpoint.MAILRU_ALL_MUSIC)
+
+    override suspend fun refreshAlbum(
+        email: String,
+        password: String,
+        ids: List<String>,
+        endpoint: SourceEndpoint,
     ): AlbumTagRefreshReport = withContext(io) {
-        AlbumTagRefresher(database).refresh(email, password, ids)
+        AlbumTagRefresher(database).refresh(email, password, ids, endpoint)
     }
 
     override suspend fun readSavedQueue(): PersistedQueueState? =

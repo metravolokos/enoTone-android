@@ -41,6 +41,8 @@ internal fun RecentlyAddedHomeSections(
     accountEmail: String,
     appPassword: String,
     onOpenDetail: (LibraryDetail) -> Unit,
+    /** Источник обложек: папка выбранного аккаунта (ADR-0106). */
+    endpoint: SourceEndpoint = SourceEndpoint.MAILRU_ALL_MUSIC,
 ) {
     if (state == null || state.loading || state.failed) return
     val albums = state.recentlyAddedAlbums.take(RecentlyAddedPlanner.HOME_ALBUMS_LIMIT)
@@ -61,6 +63,7 @@ internal fun RecentlyAddedHomeSections(
                 appPassword = appPassword,
                 onAll = { onOpenDetail(LibraryDetail.RecentlyAdded(RecentlyAddedKind.ALBUMS)) },
                 onOpenAlbum = { onOpenDetail(LibraryDetail.Album(it.key)) },
+                endpoint = endpoint,
             )
         }
         if (tracks.isNotEmpty()) {
@@ -73,6 +76,7 @@ internal fun RecentlyAddedHomeSections(
                 appPassword = appPassword,
                 onAll = { onOpenDetail(LibraryDetail.RecentlyAdded(RecentlyAddedKind.TRACKS)) },
                 onOpenActions = { openedActions = it },
+                endpoint = endpoint,
             )
         }
     }
@@ -88,6 +92,7 @@ internal fun RecentlyAddedHomeSections(
             appPassword = appPassword,
             onDismiss = { openedActions = null },
             onOpenDetail = onOpenDetail,
+            endpoint = endpoint,
         )
     }
 }
@@ -101,6 +106,7 @@ private fun RecentlyAddedAlbumCarousel(
     appPassword: String,
     onAll: () -> Unit,
     onOpenAlbum: (OfflineLibraryGroup) -> Unit,
+    endpoint: SourceEndpoint = SourceEndpoint.MAILRU_ALL_MUSIC,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         RecentlyAddedSectionHeading(
@@ -121,6 +127,7 @@ private fun RecentlyAddedAlbumCarousel(
                         appPassword = appPassword,
                         onOpen = { onOpenAlbum(group) },
                         useCoreTile = true,
+                        endpoint = endpoint,
                     )
                 }
             }
@@ -138,6 +145,7 @@ private fun RecentlyAddedTrackList(
     appPassword: String,
     onAll: () -> Unit,
     onOpenActions: (OfflineTrackRow) -> Unit,
+    endpoint: SourceEndpoint = SourceEndpoint.MAILRU_ALL_MUSIC,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         RecentlyAddedSectionHeading(
@@ -169,6 +177,7 @@ private fun RecentlyAddedTrackList(
                             accountEmail = accountEmail,
                             appPassword = appPassword,
                             allowNetwork = state.playbackState !in setOf("LOADING", "BUFFERING"),
+                            endpoint = endpoint,
                         )
                     },
                 )

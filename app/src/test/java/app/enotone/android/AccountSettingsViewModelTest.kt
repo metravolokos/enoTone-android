@@ -29,6 +29,10 @@ class AccountSettingsViewModelTest {
         var restoreFails = false
         var reauthentication = false
         var verificationResult: AccountVerificationResult? = null
+
+        /** Endpoint captured from the endpoint-aware save/verifyOvercome overloads (ADR-0106). */
+        var savedEndpoint: SourceEndpoint? = null
+        var verifiedEndpoint: SourceEndpoint? = null
         override suspend fun restore(): StoredWebDavLogin? =
             if (restoreFails) error("Invalid credential envelope") else persisted
         override suspend fun signOutPending(): Boolean = pending
@@ -47,9 +51,23 @@ class AccountSettingsViewModelTest {
         override suspend fun verifyOutcome(email: String, password: String): AccountVerificationResult =
             verificationResult ?: if (verify(email, password)) AccountVerificationResult.ACCEPTED
             else AccountVerificationResult.CLOUD_UNAVAILABLE
+        override suspend fun verifyOutcome(
+            email: String,
+            password: String,
+            endpoint: SourceEndpoint,
+        ): AccountVerificationResult {
+            verifiedEndpoint = endpoint
+            return verifyOutcome(email, password)
+        }
         override suspend fun save(email: String, password: String) {
             saves++
             persisted = StoredWebDavLogin(email, password)
+            reauthentication = false
+        }
+        override suspend fun save(email: String, password: String, endpoint: SourceEndpoint) {
+            saves++
+            savedEndpoint = endpoint
+            persisted = StoredWebDavLogin(email, password, endpoint)
             reauthentication = false
         }
         override suspend fun countTracks(email: String) = tracks
@@ -568,6 +586,105 @@ class AccountSettingsViewModelTest {
             // no proof exists. What must hold is the blocked outcome, not a zero counter.
             assertEquals(1, fake.recoverCalls)
             assertEquals(AccountError.SIGN_OUT, model.state.value.error)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test fun `folder edit is stored before login and ignored once logged in`() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val fake = Fake().apply { accepted = true }
+            val model = AccountSettingsViewModel(fake)
+            advanceUntilIdle()
+
+            model.onFolderChanged("MP3/Моя музыка")
+            assertEquals("MP3/Моя музыка", model.state.value.folder)
+
+            model.onEmailChanged("new@invalid.test")
+            model.onPasswordChanged("app-password")
+            model.verifyConnection()
+            advanceUntilIdle()
+            assertTrue(model.state.value.loggedIn)
+
+            model.onFolderChanged("Other")
+            assertEquals("the source folder cannot be edited while signed in",
+                "MP3/Моя музыка", model.state.value.folder)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test fun `invalid folder is rejected before any probe or save`() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val fake = Fake().apply { accepted = true }
+            val model = AccountSettingsViewModel(fake)
+            advanceUntilIdle()
+
+            for (bad in listOf("   ", "..", "https://evil.example/Music")) {
+                model.onEmailChanged("new@invalid.test")
+                model.onPasswordChanged("app-password")
+                model.onFolderChanged(bad)
+                model.verifyConnection()
+                advanceUntilIdle()
+
+                assertEquals("folder '$bad' must be rejected", AccountError.BAD_FOLDER, model.state.value.error)
+                assertEquals(0, fake.verifyCalls)
+                assertEquals(0, fake.saves)
+                assertFalse(model.state.value.loggedIn)
+            }
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test fun `successful verification saves the endpoint derived from the folder`() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val fake = Fake().apply { accepted = true }
+            val model = AccountSettingsViewModel(fake)
+            advanceUntilIdle()
+
+            model.onEmailChanged("new@invalid.test")
+            model.onPasswordChanged("app-password")
+            model.onFolderChanged("MP3/Моя музыка")
+            model.verifyConnection()
+            advanceUntilIdle()
+
+            val expected = SourceEndpoint.ofUserFolder(
+                SourceEndpoint.MAILRU_ALL_MUSIC.origin, "MP3/Моя музыка")
+            assertEquals(expected, fake.verifiedEndpoint)
+            assertEquals(expected, fake.savedEndpoint)
+            assertEquals(expected, model.state.value.workingLogin?.endpoint)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test fun `reauthentication preserves the saved custom folder and endpoint`() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val custom = SourceEndpoint.ofUserFolder(
+                SourceEndpoint.MAILRU_ALL_MUSIC.origin, "MP3/Моя музыка")
+            val fake = Fake().apply {
+                persisted = StoredWebDavLogin("example@invalid.test", "old-secret", custom)
+                accepted = true
+                reauthentication = true
+            }
+            val model = AccountSettingsViewModel(fake)
+            advanceUntilIdle()
+
+            assertEquals("MP3/Моя музыка", model.state.value.folder)
+
+            model.onPasswordChanged("new-secret")
+            model.verifyConnection()
+            advanceUntilIdle()
+
+            assertEquals("a re-login must use the saved source", custom, fake.verifiedEndpoint)
+            assertEquals(custom, fake.savedEndpoint)
+            assertEquals(custom, model.state.value.workingLogin?.endpoint)
+            assertFalse("no sign-out happens during reauthentication", model.state.value.signOutFailed)
         } finally {
             Dispatchers.resetMain()
         }

@@ -1,6 +1,8 @@
 # Модель данных enoTone Android
 
 > **Актуально на 2026-11-22**, `main` `0f5e9881`, версия `0.6.2`. Room **v7**. Действующие решения — [CURRENT_DECISIONS](CURRENT_DECISIONS.md), миграции — [ADR-0085](DECISIONS/ADR-0085-room-v5-duration-playlist-model.md) и [ADR-0091](DECISIONS/ADR-0091-no-fts-memory-search.md).
+>
+> **Не слито:** настраиваемая папка источника и envelope **v2** ([ADR-0106](DECISIONS/ADR-0106-source-endpoint-model.md)) — в [PR #316](https://github.com/metravolokos/enoTone-android/pull/316); до merge в `main` действуют плоская `/AllMusic` и envelope v1.
 
 ## Room v7 — текущая схема
 
@@ -12,7 +14,7 @@
 |---|---|---|
 | `id` | TEXT | SHA-256 от `sourceKey + encodedPath`; устойчив к переименованию только при неизменном пути |
 | `sourceKey` | TEXT | хеш аккаунта; по нему ограничены все операции выхода |
-| `encodedPath` | TEXT | WebDAV-путь внутри `/AllMusic` |
+| `encodedPath` | TEXT | WebDAV-путь внутри папки источника (по умолчанию `/AllMusic`; настраиваемая папка — в [PR #316](https://github.com/metravolokos/enoTone-android/pull/316), [ADR-0106](DECISIONS/ADR-0106-source-endpoint-model.md)) |
 | `remoteEtag`, `remoteSize`, `remoteModified` | — | версия файла; изменение любого признака инвалидирует теги и обложку |
 | `title`, `artist`, `album`, `albumArtist`, `genre`, `year`, `trackNumber`, `discNumber` | TEXT/INT | локальные теги |
 | `durationMs` | INTEGER? | `null` значит неизвестно; CBR-MP3 без счётчика кадров остаётся `null` |
@@ -47,7 +49,7 @@ Album, ARTIST и ALBUM ARTIST — виртуальные представлен�
 | `noBackupFilesDir/enotone-queue-v1.json` + `enotone-position-v1.json` | очередь и позиция; пишутся парой (сначала структура, затем позиция), при обрыве пара восстанавливается по предыдущей структуре |
 | `noBackupFilesDir/enotone-signout-<sourceKey>.keys` | хеши ссылок на обложки для идемпотентного повтора выхода |
 | `SharedPreferences enotone_account_state` | `firstRunCompleted`, `reauthenticationRequired`, флаг незавершённого выхода и его доказательства |
-| `SharedPreferences enotone_private_auth_v1` | только AES-GCM шифротекст входа; ключ — в AndroidKeyStore ([ADR-0080](DECISIONS/ADR-0080-permanent-login-sign-out.md)) |
+| `SharedPreferences enotone_private_auth_v1` | только AES-GCM шифротекст входа; ключ — в AndroidKeyStore ([ADR-0080](DECISIONS/ADR-0080-permanent-login-sign-out.md)). Envelope **v2** дополнительно хранит источник (`origin` + выбранную папку); сохранённый v1 читается как Mail.ru `/AllMusic` без миграции ([ADR-0106](DECISIONS/ADR-0106-source-endpoint-model.md)) |
 
 Плейлисты и обложки плейлистов не имеют пользовательского интерфейса: модель данных готова, экрана нет.
 

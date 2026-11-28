@@ -72,6 +72,8 @@ internal fun ArtistDetailScreen(
     detail: (String) -> LibraryDetail = { LibraryDetail.Artist(it) },
     /** Test tag for route-transition assertions; one per screen kind. */
     headerTag: String = "artist-detail-header",
+    /** Источник обложек: папка выбранного аккаунта (ADR-0106). */
+    endpoint: SourceEndpoint = SourceEndpoint.MAILRU_ALL_MUSIC,
 ) {
     val blurState = blur ?: rememberEnoBlurState()
     val plan = plans[artist.key] ?: ArtistDetailPlan(emptyList(), emptyList(), true)
@@ -173,6 +175,7 @@ internal fun ArtistDetailScreen(
                                     onOpen = { onOpenDetail(LibraryDetail.Album(album.group.key)) },
                                     subtitle = album.year?.toString(),
                                     artistCarousel = true,
+                                    endpoint = endpoint,
                                 )
                             }
                         }
@@ -207,6 +210,7 @@ internal fun ArtistDetailScreen(
                                 accountEmail = accountEmail,
                                 appPassword = appPassword,
                                 allowNetwork = state.playbackState !in setOf("LOADING", "BUFFERING"),
+                                endpoint = endpoint,
                             )
                         },
                     )
@@ -250,6 +254,7 @@ internal fun ArtistDetailScreen(
             appPassword = appPassword,
             onDismiss = { openedActions = null },
             onOpenDetail = onOpenDetail,
+            endpoint = endpoint,
         )
     }
 }

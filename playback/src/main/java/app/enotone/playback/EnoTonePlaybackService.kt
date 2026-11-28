@@ -11,6 +11,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
+import app.enotone.android.SourceEndpoint
 import java.io.IOException
 import java.util.UUID
 import java.util.concurrent.CompletableFuture
@@ -159,6 +160,7 @@ open class EnoTonePlaybackService : MediaSessionService() {
     fun readSavedQueue(): PersistedQueueState? = store.read()
 
     /** The caller already checked the opted-in vault, Room and account source. */
+    @Suppress("LongParameterList") // Endpoint добавлен по ADR-0106 к существующей подписи.
     fun restoreQueue(
         email: String,
         password: String,
@@ -166,12 +168,13 @@ open class EnoTonePlaybackService : MediaSessionService() {
         state: PersistedQueueState,
         useTemporaryCache: Boolean,
         filteredMissingTracks: Boolean,
+        endpoint: SourceEndpoint = SourceEndpoint.MAILRU_ALL_MUSIC,
     ): Boolean {
         if (playback.logicalQueueSize > 0 || tracks.isEmpty() ||
             tracks.map { it.id } != state.trackIds) return false
         queueMutation = true
         try {
-            playback.restoreQueue(email, password, tracks, state, useTemporaryCache)
+            playback.restoreQueue(email, password, tracks, state, useTemporaryCache, endpoint)
         } finally {
             queueMutation = false
         }
@@ -225,6 +228,7 @@ open class EnoTonePlaybackService : MediaSessionService() {
 
     val player: Player get() = playback.player
 
+    @Suppress("LongParameterList") // Endpoint добавлен по ADR-0106 к существующей подписи.
     fun playQueue(
         email: String,
         password: String,
@@ -232,10 +236,11 @@ open class EnoTonePlaybackService : MediaSessionService() {
         selectedId: String,
         useTemporaryCache: Boolean,
         sourceKey: String,
+        endpoint: SourceEndpoint = SourceEndpoint.MAILRU_ALL_MUSIC,
     ) {
         queueMutation = true
         try {
-            playback.playQueue(email, password, tracks, selectedId, useTemporaryCache, sourceKey)
+            playback.playQueue(email, password, tracks, selectedId, useTemporaryCache, sourceKey, endpoint)
         } finally {
             queueMutation = false
         }
