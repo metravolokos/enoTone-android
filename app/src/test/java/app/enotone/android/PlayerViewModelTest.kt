@@ -90,12 +90,21 @@ class PlayerViewModelTest {
         var lastRestored: PersistedQueueState? = null
         var lastQueue: List<QueueTrack> = emptyList()
         var lastFiltered = false
+
+        /** Endpoint captured from the endpoint-aware batch overloads (ADR-0106). */
+        var lastPlayedEndpoint: SourceEndpoint? = null
+        var lastRestoredEndpoint: SourceEndpoint? = null
         fun emit(snapshot: PlaybackSnapshot) { snapshots.value = snapshot }
         override fun connect() { connects++ }
         override fun disconnect() { disconnects++ }
         override fun setNowPlayingVisible(visible: Boolean) { nowPlayingVisibleValue = visible }
         override fun playQueue(email: String, password: String, queue: List<QueueTrack>,
             selectedId: String, useCache: Boolean, sourceKey: String) { plays++ }
+        override fun playQueue(email: String, password: String, queue: List<QueueTrack>,
+            selectedId: String, useCache: Boolean, sourceKey: String, endpoint: SourceEndpoint) {
+            lastPlayedEndpoint = endpoint
+            playQueue(email, password, queue, selectedId, useCache, sourceKey)
+        }
         override fun restoreQueue(email: String, password: String, queue: List<QueueTrack>,
             saved: PersistedQueueState, useCache: Boolean, filtered: Boolean): Boolean {
             restores++
@@ -111,6 +120,12 @@ class PlayerViewModelTest {
                 playbackState = "PAUSED",
             )
             return true
+        }
+        override fun restoreQueue(email: String, password: String, queue: List<QueueTrack>,
+            saved: PersistedQueueState, useCache: Boolean, filtered: Boolean,
+            endpoint: SourceEndpoint): Boolean {
+            lastRestoredEndpoint = endpoint
+            return restoreQueue(email, password, queue, saved, useCache, filtered)
         }
         override fun stopPlayback(): Boolean = true
         override fun playPause() = Unit
@@ -232,6 +247,23 @@ class PlayerViewModelTest {
             assertTrue(connection.lastFiltered)
             assertEquals(0, connection.plays)
             assertEquals("PAUSED", model.state.value.playback.playbackState)
+        } finally { Dispatchers.resetMain() }
+    }
+
+    @Test fun restoreThreadsTheSavedLoginEndpointIntoTheConnection() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val custom = SourceEndpoint.ofUserFolder(
+                SourceEndpoint.MAILRU_ALL_MUSIC.origin, "MP3/Моя музыка")
+            val repo = Repo(catalog())
+            repo.checkpoint = saved(LibrarySnapshotPlanner.accountKey(email))
+            val connection = Connection()
+            PlayerViewModel(connection, repo,
+                CredentialsProvider { StoredWebDavLogin(email, "stored-password", custom) },
+                NoArtwork, StandardTestDispatcher(testScheduler), { true })
+            advanceUntilIdle()
+            assertEquals(1, connection.restores)
+            assertEquals("restore must carry the saved source", custom, connection.lastRestoredEndpoint)
         } finally { Dispatchers.resetMain() }
     }
 

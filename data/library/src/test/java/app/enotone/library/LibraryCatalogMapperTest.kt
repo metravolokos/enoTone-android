@@ -1,5 +1,6 @@
 package app.enotone.library
 
+import app.enotone.android.SourceEndpoint
 import app.enotone.database.RemoteTrackEntity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -22,6 +23,14 @@ class LibraryCatalogMapperTest {
             firstSeenEpochMs = firstSeen,
         )
 
+    private fun rowAt(id: String, source: String, path: String, size: Long?) =
+        RemoteTrackEntity(
+            id = id, sourceKey = source, encodedPath = path,
+            fileName = path.substringAfterLast('/'), remoteEtag = null, remoteSize = size,
+            remoteModified = null, lastSeenEpoch = 0L, missingScans = 0,
+            title = "Song $id", firstSeenEpochMs = null,
+        )
+
     @Test fun mapperKeepsOnlyPlayableCurrentSourceInQueue() {
         val result = LibraryCatalogMapper.map("one", listOf(
             row("a", "one", 100L),
@@ -42,6 +51,29 @@ class LibraryCatalogMapperTest {
         val queued = result.preparedById.getValue("a")
         assertEquals("Исполнитель", queued.artist)
         assertEquals("Альбом", queued.album)
+    }
+
+    /**
+     * R-1 regression guard (ADR-0106): a playable row counts only under the endpoint
+     * that owns its path. Dropping the endpoint from [LibraryCatalogMapper.map] would
+     * silently accept a foreign-folder row (or reject the configured one).
+     */
+    @Test fun playableRowsFollowTheConfiguredEndpointFolderNotTheHistoricDefault() {
+        val custom = LibraryCatalogMapper.map(
+            "one",
+            listOf(
+                rowAt("custom", "one", "/MP3/Collection/song.mp3", 100L),
+                rowAt("mailru", "one", "/AllMusic/other.mp3", 100L),
+            ),
+            SourceEndpoint("https://webdav.cloud.mail.ru", "/MP3/Collection"),
+        )
+        assertEquals(setOf("custom"), custom.preparedById.keys)
+
+        val honeypot = LibraryCatalogMapper.map(
+            "one",
+            listOf(rowAt("custom", "one", "/MP3/Collection/song.mp3", 100L)),
+        )
+        assertTrue("default endpoint must not claim a custom-folder row", honeypot.preparedById.isEmpty())
     }
 
     @Test fun catalogKeepsFirstSeenDateOnlyForPresentRows() {

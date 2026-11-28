@@ -37,6 +37,7 @@ internal fun TrackArtworkThumbnail(
     appPassword: String,
     allowNetwork: Boolean,
     size: Dp = 44.dp,
+    endpoint: SourceEndpoint = SourceEndpoint.MAILRU_ALL_MUSIC,
 ) {
     var cover by remember(trackId, artworkGroup, accountEmail) {
         mutableStateOf<Bitmap?>(artworkGroup?.let {
@@ -53,7 +54,7 @@ internal fun TrackArtworkThumbnail(
             // Only user-visible entries can perform a new bounded WebDAV GET.
             if (allowNetwork && appPassword.isNotBlank()) {
                 cover = repository.albumCover(accountEmail, appPassword,
-                    artworkGroup, requestedSide = 192) ?: cover
+                    artworkGroup, requestedSide = 192, endpoint = endpoint) ?: cover
             }
         }
     }

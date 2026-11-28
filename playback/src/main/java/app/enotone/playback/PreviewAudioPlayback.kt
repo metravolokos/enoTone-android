@@ -745,15 +745,20 @@ class PreviewAudioPlayback(
      * sources are appended/prepended in 32-item Handler turns even while IDLE;
      * prepare() and network GET are deferred until explicit Play.
      */
+    // Endpoint добавлен по ADR-0106 к существующему длинному сборщику очереди.
+    @Suppress("LongParameterList", "LongMethod")
     fun restoreQueue(
         email: String,
         appPassword: String,
         tracks: List<QueueTrack>,
         state: PersistedQueueState,
         useTemporaryCache: Boolean,
+        endpoint: SourceEndpoint = SourceEndpoint.MAILRU_ALL_MUSIC,
     ) {
         val t0 = SystemClock.elapsedRealtime()
         require(state.trackIds == tracks.map { it.id })
+        // Restored queue must play from the same source it was created in.
+        queueEndpoint = endpoint
         clearScheduledWriter()
         cancelPlaylistFill()
         handoffTracker.startNewQueue()

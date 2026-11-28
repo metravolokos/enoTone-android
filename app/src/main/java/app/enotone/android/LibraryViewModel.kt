@@ -312,7 +312,7 @@ internal class LibraryViewModel(
             if (unavailable()) return@launch
             mutable.update { it.copy(loading = true, failed = false) }
             try {
-                val result = repository.load(accountEmail)
+                val result = repository.load(accountEmail, endpoint)
                 if (unavailable()) return@launch
                 catalogue = result
                 val covers = withContext(io) {

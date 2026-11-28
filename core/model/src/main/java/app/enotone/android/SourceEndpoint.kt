@@ -78,6 +78,11 @@ data class SourceEndpoint(
         /** Split an absolute folder URL into origin and root folder. */
         fun ofUrl(url: String, allowLoopbackHttpForTests: Boolean = false): SourceEndpoint {
             val uri = URI(url)
+            // Fail closed: a query/fragment is not a folder path and must not be
+            // silently dropped (the production constructor rejects them too).
+            require(uri.query == null && uri.rawQuery == null && uri.fragment == null) {
+                "Invalid source URL"
+            }
             val origin = uri.scheme + "://" + uri.rawAuthority
             val path = uri.rawPath.orEmpty().trimEnd('/').ifEmpty { "/" }
             return SourceEndpoint(origin, path, allowLoopbackHttpForTests)

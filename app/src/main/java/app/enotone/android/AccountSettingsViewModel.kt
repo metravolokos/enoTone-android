@@ -285,8 +285,10 @@ internal class AccountSettingsViewModel(
                         }
                     } else if (gateway.reauthenticationRequired()) {
                         // Keep the email for the form; the rejected secret is never used as a working login.
+                        // Pinned folder: the saved source must not be silently replaced on re-login.
                         mutable.update {
                             it.copy(email = saved.email, password = "", active = null, loggedIn = false,
+                                folder = saved.endpoint.userFolder(),
                                 reauthenticationEmail = saved.email)
                         }
                     } else {
@@ -294,7 +296,7 @@ internal class AccountSettingsViewModel(
                         // Рабочий вход — только сохранённый; правки полей во время восстановления не применяются.
                         mutable.update {
                             it.copy(email = saved.email, password = saved.password, active = saved,
-                                folder = saved.endpoint.rootFolder.trim('/'), loggedIn = true,
+                                folder = saved.endpoint.userFolder(), loggedIn = true,
                                 signOutFailed = false)
                         }
                     }
@@ -532,6 +534,14 @@ private fun AccountUiState.connectionCheck(activeEmail: String?, origin: String)
 
 /** Folder path shown to the user (no leading slash); the endpoint adds the root separator. */
 private const val DEFAULT_FOLDER = "AllMusic"
+
+/**
+ * User-facing folder for the form: the endpoint stores [SourceEndpoint.rootFolder] already
+ * percent-encoded, so it must be decoded once here. Showing (and later re-encoding) the
+ * encoded form would double-encode the path and break a Cyrillic/space-containing folder.
+ */
+private fun SourceEndpoint.userFolder(): String =
+    java.net.URLDecoder.decode(rootFolder, Charsets.UTF_8.name()).trim('/')
 
 private fun AccountUiState.isBusyOrMissingEmail(): Boolean = busy || email.isBlank() || signOutFailed
 

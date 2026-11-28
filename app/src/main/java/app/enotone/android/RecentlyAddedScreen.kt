@@ -50,6 +50,8 @@ internal fun RecentlyAddedScreen(
     contentPadding: PaddingValues,
     onOpenDetail: (LibraryDetail) -> Unit,
     shuffleRandom: Random = Random.Default,
+    /** Источник обложек: папка выбранного аккаунта (ADR-0106). */
+    endpoint: SourceEndpoint = SourceEndpoint.MAILRU_ALL_MUSIC,
 ) {
     val albums = state?.recentlyAddedAlbums.orEmpty()
         .take(RecentlyAddedPlanner.ALL_ALBUMS_LIMIT)
@@ -86,6 +88,7 @@ internal fun RecentlyAddedScreen(
                 appPassword = appPassword,
                 contentPadding = contentPadding,
                 onOpenAlbum = { onOpenDetail(LibraryDetail.Album(it.key)) },
+                endpoint = endpoint,
             )
             else -> RecentlyAddedSongs(
                 tracks = tracks,
@@ -96,6 +99,7 @@ internal fun RecentlyAddedScreen(
                 appPassword = appPassword,
                 contentPadding = contentPadding,
                 onOpenActions = { openedActions = it },
+                endpoint = endpoint,
             )
         }
     }
@@ -112,6 +116,7 @@ internal fun RecentlyAddedScreen(
                 appPassword = appPassword,
                 onDismiss = { openedActions = null },
                 onOpenDetail = onOpenDetail,
+                endpoint = endpoint,
             )
         }
     }
@@ -197,6 +202,7 @@ private fun ColumnScope.RecentlyAddedAlbumGrid(
     appPassword: String,
     contentPadding: PaddingValues,
     onOpenAlbum: (OfflineLibraryGroup) -> Unit,
+    endpoint: SourceEndpoint = SourceEndpoint.MAILRU_ALL_MUSIC,
 ) {
     if (albums.isEmpty()) {
         Text(stringResource(R.string.home_recently_added_empty_albums))
@@ -217,6 +223,7 @@ private fun ColumnScope.RecentlyAddedAlbumGrid(
                 accountEmail = accountEmail,
                 appPassword = appPassword,
                 onOpen = { onOpenAlbum(group) },
+                endpoint = endpoint,
             )
         }
     }
@@ -233,6 +240,7 @@ private fun ColumnScope.RecentlyAddedSongs(
     appPassword: String,
     contentPadding: PaddingValues,
     onOpenActions: (OfflineTrackRow) -> Unit,
+    endpoint: SourceEndpoint = SourceEndpoint.MAILRU_ALL_MUSIC,
 ) {
     if (tracks.isEmpty()) {
         Text(stringResource(R.string.home_recently_added_empty_songs))
@@ -253,6 +261,7 @@ private fun ColumnScope.RecentlyAddedSongs(
                 accountEmail = accountEmail,
                 appPassword = appPassword,
                 onOpenActions = onOpenActions,
+                endpoint = endpoint,
             )
         }
     }
@@ -269,6 +278,7 @@ private fun RecentlyAddedSongRow(
     accountEmail: String,
     appPassword: String,
     onOpenActions: (OfflineTrackRow) -> Unit,
+    endpoint: SourceEndpoint = SourceEndpoint.MAILRU_ALL_MUSIC,
 ) {
     Column(Modifier.fillMaxWidth()) {
         EnoTrackRow(
@@ -294,6 +304,7 @@ private fun RecentlyAddedSongRow(
                     accountEmail = accountEmail,
                     appPassword = appPassword,
                     allowNetwork = state.playbackState !in setOf("LOADING", "BUFFERING"),
+                    endpoint = endpoint,
                 )
             },
         )

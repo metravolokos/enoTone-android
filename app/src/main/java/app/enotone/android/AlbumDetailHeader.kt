@@ -68,6 +68,7 @@ internal fun AlbumDetailHeader(
     queueTracks: List<OfflineTrackRow> = emptyList(),
     queueActions: LibraryScreenActions = PreviewLibraryActions,
     onOpenArtist: (() -> Unit)? = null,
+    endpoint: SourceEndpoint = SourceEndpoint.MAILRU_ALL_MUSIC,
 ) {
     var actionsExpanded by remember(group.key) { mutableStateOf(false) }
     // Lazy grid/list items are disposed during navigation. If we already
@@ -85,7 +86,7 @@ internal fun AlbumDetailHeader(
             }
             if (appPassword.isNotBlank()) {
                 cover = repository.albumCover(accountEmail, appPassword,
-                    artworkGroup, requestedSide = 512) ?: cover
+                    artworkGroup, requestedSide = 512, endpoint = endpoint) ?: cover
             }
         }
     }

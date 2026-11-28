@@ -56,4 +56,33 @@ class SourceEndpointTest {
             SourceEndpoint("http://localhost:8080", "/AllMusic")
         }
     }
+
+    /**
+     * The URL adapter fails closed on a query or fragment: a source URL must be a
+     * plain origin+path, matching the production constructor's guards.
+     */
+    @Test fun urlAdapterRejectsQueryAndFragment() {
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+            SourceEndpoint.ofUrl("https://host.example/Music?x=1")
+        }
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+            SourceEndpoint.ofUrl("https://host.example/Music#frag")
+        }
+        val clean = SourceEndpoint.ofUrl("https://host.example/Music")
+        assertEquals("https://host.example", clean.origin)
+        assertEquals("/Music", clean.rootFolder)
+        assertEquals("https://host.example/Music/", clean.rootUrl)
+    }
+
+    /**
+     * A `%2F` typed into a folder is treated as literal text, not a separator:
+     * the single-encoding pass encodes the `%` too, so decoding once returns the
+     * literal `%2F` and the segment guard still sees no encoded separator.
+     */
+    @Test fun userFolderEncodesAManualPercentSeparatorSoItStaysLiteralText() {
+        val endpoint = SourceEndpoint.ofUserFolder("https://host.example", "Music%2FPrivate")
+        assertEquals("/Music%252FPrivate", endpoint.rootFolder)
+        assertEquals("Music%2FPrivate", java.net.URLDecoder.decode(
+            endpoint.rootFolder.removePrefix("/"), Charsets.UTF_8.name()))
+    }
 }

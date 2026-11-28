@@ -224,7 +224,7 @@ internal class PlayerViewModel(
         val generation = catalogGeneration
         viewModelScope.launch {
             try {
-                val loaded = repository.load(saved.email)
+                val loaded = repository.load(saved.email, saved.endpoint)
                 val artwork = withContext(io) {
                     AlbumArtworkCatalog.build(loaded.tracks) { id ->
                         loaded.preparedById[id]?.let {
@@ -390,7 +390,7 @@ internal class PlayerViewModel(
             return RestoreOutcome.TERMINAL
         }
         val success = connection.restoreQueue(saved.email, saved.password, queue,
-            filtered, useCache(), queue.size != checkpoint.trackIds.size)
+            filtered, useCache(), queue.size != checkpoint.trackIds.size, saved.endpoint)
         if (!success) QueuePersistenceDiagnostics.result(QueueRestoreCode.SERVICE_HAS_QUEUE)
         return if (success) RestoreOutcome.RESTORED else RestoreOutcome.TRANSIENT
     }

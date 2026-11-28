@@ -160,6 +160,7 @@ open class EnoTonePlaybackService : MediaSessionService() {
     fun readSavedQueue(): PersistedQueueState? = store.read()
 
     /** The caller already checked the opted-in vault, Room and account source. */
+    @Suppress("LongParameterList") // Endpoint добавлен по ADR-0106 к существующей подписи.
     fun restoreQueue(
         email: String,
         password: String,
@@ -167,12 +168,13 @@ open class EnoTonePlaybackService : MediaSessionService() {
         state: PersistedQueueState,
         useTemporaryCache: Boolean,
         filteredMissingTracks: Boolean,
+        endpoint: SourceEndpoint = SourceEndpoint.MAILRU_ALL_MUSIC,
     ): Boolean {
         if (playback.logicalQueueSize > 0 || tracks.isEmpty() ||
             tracks.map { it.id } != state.trackIds) return false
         queueMutation = true
         try {
-            playback.restoreQueue(email, password, tracks, state, useTemporaryCache)
+            playback.restoreQueue(email, password, tracks, state, useTemporaryCache, endpoint)
         } finally {
             queueMutation = false
         }

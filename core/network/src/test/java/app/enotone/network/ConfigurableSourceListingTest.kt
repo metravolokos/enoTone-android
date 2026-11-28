@@ -5,6 +5,7 @@ import kotlinx.coroutines.runBlocking
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Test
 
 class ConfigurableSourceListingTest {
@@ -70,5 +71,28 @@ class ConfigurableSourceListingTest {
             FlatLibraryWebDavClient(SourceEndpoint("http://evil.example", "/Music")).close()
             throw AssertionError("Expected HTTPS restriction")
         } catch (_: IllegalArgumentException) {}
+    }
+
+    /**
+     * A non-ASCII folder must be percent-encoded exactly once. Double-encoding would
+     * request `%25D0%25...` and the server would answer 404 for a real Cyrillic folder.
+     */
+    @Test fun nonAsciiCustomFolderIsRequestedSingleEncoded() {
+        val server = MockWebServer()
+        server.start()
+        try {
+            repeat(2) { server.enqueue(MockResponse.Builder().code(207).build()) }
+            val origin = server.url("/").toString().trimEnd('/')
+            val endpoint = SourceEndpoint.ofUserFolder(origin, "MP3/Моя музыка", true)
+            assertEquals("/MP3/%D0%9C%D0%BE%D1%8F%20%D0%BC%D1%83%D0%B7%D1%8B%D0%BA%D0%B0",
+                endpoint.rootFolder)
+            WebDavDiagnostics(endpoint).inspect("user@example.test", "secret")
+            assertEquals("/", server.takeRequest().url.encodedPath)
+            val requested = server.takeRequest().url.encodedPath
+            assertEquals("/MP3/%D0%9C%D0%BE%D1%8F%20%D0%BC%D1%83%D0%B7%D1%8B%D0%BA%D0%B0", requested)
+            assertFalse("must not double-encode the folder", requested.contains("%25"))
+        } finally {
+            server.close()
+        }
     }
 }

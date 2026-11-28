@@ -114,6 +114,13 @@ class RestoredPlayerDetailTest {
                     ready.await()
                     return repository.load(email)
                 }
+
+                // ADR-0106: LibraryViewModel calls the endpoint-aware overload; delegating
+                // `by repository` would bypass the gate above and load immediately.
+                override suspend fun load(email: String, endpoint: SourceEndpoint): LibrarySnapshot {
+                    ready.await()
+                    return repository.load(email, endpoint)
+                }
             }
             val library = LibraryViewModel(email, "fixture", LibraryPage.TRACKS,
                 waitingRepository, connection, NoArtwork, dispatcher, "Unknown", AlbumRefreshMessages(),

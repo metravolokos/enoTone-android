@@ -49,7 +49,7 @@ internal fun rememberLibraryViewModel(
         )
     }
     return viewModel(
-        key = "library:${accountEmail.hashCode()}:${appPassword.hashCode()}",
+        key = "library:${accountEmail.hashCode()}:${appPassword.hashCode()}:${endpoint.rootUrl.hashCode()}",
         factory = factory,
     )
 }
@@ -70,6 +70,8 @@ internal fun OfflineLibraryScreen(
     routeActive: Boolean = true,
     routeSnapshot: LibraryUiState? = null,
     onOpenSettings: () -> Unit = {},
+    /** Источник обложек: папка выбранного аккаунта (ADR-0106). */
+    endpoint: SourceEndpoint = SourceEndpoint.MAILRU_ALL_MUSIC,
 ) {
     val context = LocalContext.current.applicationContext
     val container = (context as EnoToneApplication).container
@@ -122,6 +124,7 @@ internal fun OfflineLibraryScreen(
             plans = performer.plans,
             detail = performer.detail,
             headerTag = performer.headerTag,
+            endpoint = endpoint,
         )
     } else LibraryScreenContent(
         state = state,
@@ -137,6 +140,7 @@ internal fun OfflineLibraryScreen(
         contentPadding = contentPadding,
         scrollToTop = scrollToTop,
         blur = blur,
+        endpoint = endpoint,
     )
 }
 

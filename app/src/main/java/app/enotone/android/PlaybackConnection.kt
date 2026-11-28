@@ -99,6 +99,12 @@ internal interface PlaybackConnection {
         playQueue(email, password, queue, selectedId, useCache, sourceKey)
     fun restoreQueue(email: String, password: String, queue: List<QueueTrack>,
                      saved: PersistedQueueState, useCache: Boolean, filtered: Boolean): Boolean
+
+    /** Источник музыки (ADR-0106). Реализации без него остаются на источнике Mail.ru. */
+    fun restoreQueue(email: String, password: String, queue: List<QueueTrack>,
+                     saved: PersistedQueueState, useCache: Boolean, filtered: Boolean,
+                     endpoint: SourceEndpoint): Boolean =
+        restoreQueue(email, password, queue, saved, useCache, filtered)
     /** Returns false when the local MediaSession binder is unavailable. */
     fun stopPlayback(): Boolean
 
@@ -451,8 +457,14 @@ internal class AndroidPlaybackConnection(
 
     override fun restoreQueue(email: String, password: String, queue: List<QueueTrack>,
                               saved: PersistedQueueState, useCache: Boolean,
-                              filtered: Boolean): Boolean {
-        val restored = service?.restoreQueue(email, password, queue, saved, useCache, filtered)
+                              filtered: Boolean): Boolean =
+        restoreQueue(email, password, queue, saved, useCache, filtered,
+            SourceEndpoint.MAILRU_ALL_MUSIC)
+
+    override fun restoreQueue(email: String, password: String, queue: List<QueueTrack>,
+                              saved: PersistedQueueState, useCache: Boolean,
+                              filtered: Boolean, endpoint: SourceEndpoint): Boolean {
+        val restored = service?.restoreQueue(email, password, queue, saved, useCache, filtered, endpoint)
             ?: false
         publish()
         return restored
