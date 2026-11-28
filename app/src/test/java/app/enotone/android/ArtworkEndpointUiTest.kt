@@ -103,11 +103,12 @@ class ArtworkEndpointUiTest {
     )
 
     private fun awaitMaster(directory: File) {
-        rule.waitUntil(timeoutMillis = 10_000) {
-            directory.listFiles()?.any { it.name.startsWith("art-") } == true
-        }
-        assertTrue("master must be fetched under the custom endpoint",
-            directory.listFiles()?.any { it.name.startsWith("art-") } == true)
+        // A durable master is exactly art-<64 hex>.webp; a temp art-*.tmp during an
+        // atomic write must not satisfy the gate.
+        val master = Regex("""art-[0-9a-f]{64}\.webp""")
+        fun present() = directory.listFiles()?.any { master.matches(it.name) } == true
+        rule.waitUntil(timeoutMillis = 10_000) { present() }
+        assertTrue("master must be fetched under the custom endpoint", present())
     }
 
     @Test fun trackThumbnailFetchesArtworkUnderTheConfiguredFolderEndpoint() {
