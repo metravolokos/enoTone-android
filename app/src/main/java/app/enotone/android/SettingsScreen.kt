@@ -1,5 +1,6 @@
 package app.enotone.android
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,6 +35,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -46,6 +48,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import app.enotone.android.core.ui.component.BanditIllustration
 import app.enotone.android.core.ui.component.BanditPose
 import app.enotone.android.core.ui.component.EnoWordmark
+import app.enotone.android.core.ui.theme.EnoColors
 import app.enotone.library.LibraryPageVisibility
 import kotlinx.coroutines.launch
 
@@ -207,7 +210,7 @@ internal fun DiagnosticScreen(openNowPlayingRequest: Int = 0) {
                     val version = remember(appContext) { appVersionName(appContext) }
                     SettingsHomeContent(
                         version = version,
-                        cloudProviderLabel = stringResource(account.provider.labelRes()),
+                        cloudProvider = account.provider,
                         cloudContent = {
                             AccountSettingsSection(
                                 account = account,
@@ -254,7 +257,7 @@ internal fun DiagnosticScreen(openNowPlayingRequest: Int = 0) {
 @Composable
 internal fun SettingsHomeContent(
     version: String,
-    cloudProviderLabel: String,
+    cloudProvider: CloudProvider,
     cloudContent: @Composable ColumnScope.() -> Unit,
     mediaContent: @Composable ColumnScope.() -> Unit,
     appearanceContent: @Composable ColumnScope.() -> Unit,
@@ -271,11 +274,22 @@ internal fun SettingsHomeContent(
         SettingsGroup(
             title = stringResource(R.string.settings_group_cloud),
             trailing = {
-                Text(
-                    cloudProviderLabel,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Box(modifier = Modifier.size(24.dp), contentAlignment = Alignment.Center) {
+                    cloudProvider.logoFillRes()?.let { fill ->
+                        Image(
+                            painter = painterResource(fill),
+                            contentDescription = null,
+                            colorFilter = ColorFilter.tint(EnoColors.surface2),
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
+                    Image(
+                        painter = painterResource(cloudProvider.logoRes()),
+                        contentDescription = stringResource(cloudProvider.labelRes()),
+                        colorFilter = ColorFilter.tint(EnoColors.accentText),
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
             },
         ) {
             cloudContent()
