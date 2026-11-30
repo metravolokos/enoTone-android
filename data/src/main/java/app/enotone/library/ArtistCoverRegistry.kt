@@ -35,32 +35,7 @@ class ArtistCoverRegistry(private val directory: File) {
     private val registryFile = File(directory, REGISTRY_FILE)
 
     /** Current rows keyed by sha256(normalized name). Corrupt data never crashes the app. */
-    fun read(): Map<String, ArtistCoverRecord> {
-        if (!registryFile.isFile || registryFile.length() !in 1L..MAX_FILE_BYTES) return emptyMap()
-        return try {
-            val result = LinkedHashMap<String, ArtistCoverRecord>()
-            for (line in registryFile.readLines(Charsets.UTF_8)) {
-                if (line.isBlank()) continue
-                val fields = line.split('\t')
-                if (fields.size != FIELDS) continue
-                val key = fields[0]
-                if (!HEX.matches(key)) continue
-                val record = ArtistCoverRecord(
-                    registryKey = key,
-                    artistName = decode(fields[1]) ?: continue,
-                    sourceFileName = decode(fields[2]) ?: continue,
-                    encodedPath = decode(fields[3]) ?: continue,
-                    sizeBytes = fields[4].toLongOrNull(),
-                    etag = decode(fields[5]),
-                    lastModified = decode(fields[6]),
-                )
-                result.putIfAbsent(key, record)
-            }
-            result
-        } catch (_: Exception) {
-            emptyMap()
-        }
-    }
+    fun read(): Map<String, ArtistCoverRecord> = ArtistCoverRegistryCodec.read(registryFile)
 
     fun find(rawName: String?): ArtistCoverRecord? {
         val rows = read()
@@ -112,7 +87,7 @@ class ArtistCoverRegistry(private val directory: File) {
         }
         val removed = previous.keys.count { it !in next }
         if (added != 0 || changed != 0 || removed != 0) {
-            write(next.values)
+            ArtistCoverRegistryCodec.write(registryFile, directory, next.values)
         }
         return ArtistCoverRegistryDiff(added, changed, removed, unchanged)
     }
@@ -122,21 +97,89 @@ class ArtistCoverRegistry(private val directory: File) {
         registryFile.delete()
     }
 
-    private fun sameVersion(old: ArtistCoverRecord, new: ArtistCoverRecord): Boolean {
-        if (old.sourceFileName != new.sourceFileName) return false
-        if (old.encodedPath != new.encodedPath) return false
-        // Same conservative comparison as LibrarySnapshotPlanner.sameRemoteVersion.
-        if (old.sizeBytes != null && new.sizeBytes != null &&
-            old.sizeBytes != new.sizeBytes) return false
-        if (old.lastModified != null && new.lastModified != null &&
-            old.lastModified != new.lastModified) return false
-        if (old.etag != null && new.etag != null) return old.etag == new.etag
-        return old.sizeBytes != null && new.sizeBytes != null &&
-            old.lastModified != null && new.lastModified != null &&
-            old.sizeBytes == new.sizeBytes && old.lastModified == new.lastModified
+    private fun sameVersion(old: ArtistCoverRecord, new: ArtistCoverRecord): Boolean =
+        sameIdentity(old, new) &&
+            !comparableVersionDiffers(old, new) &&
+            sameEtagOrStableSizeAndModified(old, new)
+
+    private fun sameIdentity(old: ArtistCoverRecord, new: ArtistCoverRecord): Boolean =
+        old.sourceFileName == new.sourceFileName && old.encodedPath == new.encodedPath
+
+    // Same conservative comparison as LibrarySnapshotPlanner.sameRemoteVersion: any
+    // comparable size/mtime change invalidates old metadata even with matching ETags.
+    private fun comparableVersionDiffers(old: ArtistCoverRecord, new: ArtistCoverRecord): Boolean =
+        (old.sizeBytes != null && new.sizeBytes != null && old.sizeBytes != new.sizeBytes) ||
+            (old.lastModified != null && new.lastModified != null &&
+                old.lastModified != new.lastModified)
+
+    private fun sameEtagOrStableSizeAndModified(old: ArtistCoverRecord, new: ArtistCoverRecord): Boolean =
+        if (old.etag != null && new.etag != null) {
+            old.etag == new.etag
+        } else {
+            // With missing ETags we require BOTH stable size and modified time.
+            old.sizeBytes != null && new.sizeBytes != null && old.sizeBytes == new.sizeBytes &&
+                old.lastModified != null && new.lastModified != null &&
+                old.lastModified == new.lastModified
+        }
+
+    private companion object {
+        const val REGISTRY_FILE = "registry-v1.tsv"
+    }
+}
+
+/**
+ * Encoding for the `registry-v1.tsv` file: tab-separated rows, Base64 for free-text
+ * fields, atomic replace on write; a corrupt line is skipped rather than crashing the
+ * app. Kept out of [ArtistCoverRegistry] so the registry class stays small.
+ */
+private object ArtistCoverRegistryCodec {
+    private const val FIELDS = 7
+    private const val FIELD_KEY = 0
+    private const val FIELD_ARTIST = 1
+    private const val FIELD_SOURCE_FILE_NAME = 2
+    private const val FIELD_ENCODED_PATH = 3
+    private const val FIELD_SIZE_BYTES = 4
+    private const val FIELD_ETAG = 5
+    private const val FIELD_LAST_MODIFIED = 6
+    private const val MAX_FILE_BYTES = 8L * 1024 * 1024
+    private val HEX = Regex("[0-9a-f]{64}")
+
+    fun read(registryFile: File): Map<String, ArtistCoverRecord> {
+        if (!registryFile.isFile || registryFile.length() !in 1L..MAX_FILE_BYTES) return emptyMap()
+        return try {
+            val result = LinkedHashMap<String, ArtistCoverRecord>()
+            for (line in registryFile.readLines(Charsets.UTF_8)) {
+                parse(line)?.let { result.putIfAbsent(it.registryKey, it) }
+            }
+            result
+        } catch (_: Exception) {
+            emptyMap()
+        }
     }
 
-    private fun write(records: Collection<ArtistCoverRecord>) {
+    /** One registry line as a record, or null if it is blank, malformed or not decodable. */
+    private fun parse(line: String): ArtistCoverRecord? {
+        val fields = line.split('\t')
+        if (fields.size != FIELDS || !HEX.matches(fields[FIELD_KEY])) return null
+        val artistName = decode(fields[FIELD_ARTIST])
+        val sourceFileName = decode(fields[FIELD_SOURCE_FILE_NAME])
+        val encodedPath = decode(fields[FIELD_ENCODED_PATH])
+        return if (artistName != null && sourceFileName != null && encodedPath != null) {
+            ArtistCoverRecord(
+                registryKey = fields[FIELD_KEY],
+                artistName = artistName,
+                sourceFileName = sourceFileName,
+                encodedPath = encodedPath,
+                sizeBytes = fields[FIELD_SIZE_BYTES].toLongOrNull(),
+                etag = decode(fields[FIELD_ETAG]),
+                lastModified = decode(fields[FIELD_LAST_MODIFIED]),
+            )
+        } else {
+            null
+        }
+    }
+
+    fun write(registryFile: File, directory: File, records: Collection<ArtistCoverRecord>) {
         if (!directory.exists() && !directory.mkdirs()) return
         val text = buildString {
             for (record in records) {
@@ -174,12 +217,5 @@ class ArtistCoverRegistry(private val directory: File) {
         } catch (_: Exception) {
             null
         }
-    }
-
-    private companion object {
-        const val REGISTRY_FILE = "registry-v1.tsv"
-        const val FIELDS = 7
-        const val MAX_FILE_BYTES = 8L * 1024 * 1024
-        val HEX = Regex("[0-9a-f]{64}")
     }
 }

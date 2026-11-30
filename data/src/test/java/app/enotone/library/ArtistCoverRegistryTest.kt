@@ -104,6 +104,21 @@ class ArtistCoverRegistryTest {
         assertEquals(listOf("Band"), registry.artistNames())
     }
 
+    @Test fun blankAndMalformedLinesAreSkippedWhileValidRowsSurvive() {
+        val directory = temporary.newFolder()
+        val registry = ArtistCoverRegistry(directory)
+        registry.reconcile(listOf(file("Band")))
+        val saved = File(directory, "registry-v1.tsv")
+        // A blank line and a non-hex-key row must not drop the valid row or crash.
+        saved.writeText(
+            "\n" + saved.readText(Charsets.UTF_8) + "garbage\n",
+            Charsets.UTF_8,
+        )
+
+        assertEquals(listOf("Band"), registry.artistNames())
+        assertNotNull(registry.find("Band"))
+    }
+
     @Test fun forbiddenCharactersMatchTheUnderscoreFileName() {
         val registry = ArtistCoverRegistry(temporary.newFolder())
         registry.reconcile(

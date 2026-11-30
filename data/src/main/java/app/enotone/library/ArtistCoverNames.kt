@@ -13,15 +13,17 @@ import java.util.Locale
  */
 object ArtistCoverNames {
     private const val MAX_FIELD_CHARS = 512
+    private const val BYTE_MASK = 0xFF
+    private const val HIGH_NIBBLE_SHIFT = 4
+    private const val LOW_NIBBLE_MASK = 0x0F
     private val FORBIDDEN = charArrayOf('/', '\\', ':', '*', '?', '"', '<', '>', '|')
     private val FORBIDDEN_SET = FORBIDDEN.toSet()
 
     /** NFC, control-character cleanup, trimming, lowercase; null/blank becomes null. */
     fun normalize(raw: String?): String? {
         if (raw == null) return null
-        val cleaned = raw.map { c -> if (c.isISOControl()) ' ' else c }.joinToString("").trim()
-        if (cleaned.isEmpty()) return null
-        return Normalizer.normalize(cleaned, Normalizer.Form.NFC)
+        return raw.map { c -> if (c.isISOControl()) ' ' else c }.joinToString("").trim()
+            .let { Normalizer.normalize(it, Normalizer.Form.NFC) }
             .take(MAX_FIELD_CHARS)
             .trim()
             .lowercase(Locale.ROOT)
@@ -33,13 +35,12 @@ object ArtistCoverNames {
      * name contains a character forbidden in file names) the `_`-substituted form.
      */
     fun variants(raw: String?): List<String> {
-        val normalized = normalize(raw) ?: return emptyList()
-        if (normalized.none { it in FORBIDDEN_SET }) return listOf(normalized)
-        val substituted = buildString(normalized.length) {
-            for (c in normalized) append(if (c in FORBIDDEN_SET) '_' else c)
+        val normalized = normalize(raw)
+        if (normalized == null || normalized.none { it in FORBIDDEN_SET }) {
+            return listOfNotNull(normalized)
         }
-        return if (substituted == normalized) listOf(normalized)
-        else listOf(normalized, substituted)
+        val substituted = normalized.map { if (it in FORBIDDEN_SET) '_' else it }.joinToString("")
+        return if (substituted == normalized) listOf(normalized) else listOf(normalized, substituted)
     }
 
     /** Registry key: sha256 of the normalized performer name. */
@@ -63,9 +64,9 @@ object ArtistCoverNames {
         val alphabet = "0123456789abcdef"
         return buildString(digest.size * 2) {
             for (byte in digest) {
-                val unsigned = byte.toInt() and 0xff
-                append(alphabet[unsigned ushr 4])
-                append(alphabet[unsigned and 0x0f])
+                val unsigned = byte.toInt() and BYTE_MASK
+                append(alphabet[unsigned ushr HIGH_NIBBLE_SHIFT])
+                append(alphabet[unsigned and LOW_NIBBLE_MASK])
             }
         }
     }
