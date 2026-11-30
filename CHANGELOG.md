@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## D4c-fix-followup — строгий разбор `Last-Modified` (Issue #311)
+
+`OfflineTrackCatalog.parseHttpDate` разбирал HTTP-дату `Last-Modified` через `DateTimeFormatter.RFC_1123_DATE_TIME` со стандартным `ResolverStyle.SMART`, из-за чего невозможная календарная дата (`Mon, 31 Nov 2026 08:00:00 GMT`) молча нормализовалась в выдуманную (`2026-11-30`) вместо `null`. Теперь форматтер применяется со `ResolverStyle.STRICT`, поэтому невозможная дата даёт `DateTimeParseException` → `null`; корректные даты и пустые/битые значения не меняются. Добавлен поведенческий кейс в `OfflineTrackCatalogTest` (`31 Nov` → `sourceModifiedEpochMs == null`), красный на прежнем коде. Схема Room, правило `firstSeenEpochMs` и сортировки не затронуты. Issue [#311](https://github.com/metravolokos/enoTone-android/issues/311).
+
 ## Логотипы облачных провайдеров в карточке «Облако» (2026-11-29)
 
 В правом верхнем углу карточки «Облако» вместо названия сервиса показывается логотип выбранного провайдера (Mail.ru Cloud / Яндекс.Диск); доступное имя — название сервиса. Логотипы предоставлены владельцем (SVG), мастера и векторные drawable — в `design/assets/providers/`: прозрачный фон, цвет — `accentText`, у тарелки три оттенка (25/55/100 %), у облака внутренняя заливка `surface2` (чуть светлее/темнее фона). Перенос в приложение — только `design/tools/sync_android.py`.
