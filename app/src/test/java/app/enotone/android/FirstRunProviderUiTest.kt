@@ -133,12 +133,12 @@ class FirstRunProviderUiTest {
         rule.onNodeWithTag(FIRST_RUN_PROVIDER_YANDEX).assertIsNotEnabled()
     }
 
-    @Test fun settingsCloudCardShowsProviderLabel() {
+    @Test fun settingsCloudCardShowsProviderLogoWithAccessibleName() {
         rule.setContent {
             EnoToneTheme {
                 SettingsHomeContent(
                     version = "1.0",
-                    cloudProviderLabel = context.getString(R.string.provider_yandex),
+                    cloudProvider = CloudProvider.YANDEX,
                     cloudContent = {},
                     mediaContent = {},
                     appearanceContent = {},
@@ -149,7 +149,7 @@ class FirstRunProviderUiTest {
             }
         }
 
-        rule.onNodeWithText(context.getString(R.string.provider_yandex)).assertExists()
+        rule.onNodeWithContentDescription(context.getString(R.string.provider_yandex)).assertExists()
     }
 
     @Test fun verifyButtonRequiresFolderOnSettingsSurface() {

@@ -1,4 +1,7 @@
 # Дизайн-ресурсы приложения. Генерирует design/tools/sync_android.py — руками не править.
+aa95805f0e6843c637f26b22035abeeb9882c0fcb5967c3ecdf82b5edbbbb104  app/src/main/res/drawable/provider_mailru.xml
+56b7540c4198b9ff33ef73f0733cd4b0bf303cf86bcb796d890a285ea887728a  app/src/main/res/drawable/provider_mailru_fill.xml
+2b63cda7f6ddbabbd3972a1d5f04eaeed3a8f1190c91c7044ad4f340e8fa7da8  app/src/main/res/drawable/provider_yandex.xml
 5056b7226b3f58e65a61739e8ab6f5c52099fccee3ae9aad0e8856f31709e3fa  app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
 5056b7226b3f58e65a61739e8ab6f5c52099fccee3ae9aad0e8856f31709e3fa  app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
 629af0c2536e11820ae82860d38ce2eb5666d25ec591ffb103114798128006ca  app/src/main/res/mipmap-hdpi/ic_launcher.png

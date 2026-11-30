@@ -31,6 +31,8 @@ APP_RES = ROOT / 'app/src/main/res'
 MANIFEST = DESIGN / 'android-resources.sha256'
 BANDIT_SRC = DESIGN / 'assets/bandit/clean'
 BANDIT_DST = CORE_RES / 'drawable-nodpi'
+PROVIDERS_SRC = DESIGN / 'assets/providers'
+PROVIDERS_DST = APP_RES / 'drawable'
 
 # (каталог-источник в design/, каталог ресурсов приложения, шаблон файлов)
 COPY_TREES = [
@@ -38,12 +40,14 @@ COPY_TREES = [
     (DESIGN / 'assets/tokens/android/res', CORE_RES, '*/eno_colors.xml'),
     (DESIGN / 'assets/wordmark/v2/android/res', CORE_RES, '*/*'),
     (DESIGN / 'assets/icons/v2.0/android/res', APP_RES, '*/*'),
+    (PROVIDERS_SRC, PROVIDERS_DST, 'provider_*.xml'),
 ]
 
 # какие файлы приложения считаются дизайн-ресурсами (каталог ресурсов, шаблон)
 GUARDED = [
     (CORE_RES, 'drawable*/ic_eno_*'),
     (CORE_RES, 'drawable*/bandit_*'),
+    (APP_RES, 'drawable*/provider_*'),
     (CORE_RES, 'drawable*/enotone_wordmark*'),
     (CORE_RES, 'values*/eno_colors.xml'),
     (CORE_RES, 'values*/wordmark_colors.xml'),
