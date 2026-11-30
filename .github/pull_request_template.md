@@ -17,7 +17,7 @@
 
 ## Затронутые требования и сценарии
 
-<!-- R-…/O-… из docs/REQUIREMENTS.md и ID из docs/SCENARIOS.md (например NAV-01, REST-02) -->
+<!-- R-…/O-… из docs/archive/REQUIREMENTS.md и ID из docs/archive/SCENARIOS.md (например NAV-01, REST-02) -->
 
 - Сработавшие триггеры (AUDIT_PROTOCOL §2.1): нет / T-…
 - Отклонения от утверждённого: нет / список (ждут решения владельца)

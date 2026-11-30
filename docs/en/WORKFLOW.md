@@ -1,6 +1,6 @@
 # Workflow — coordinating enoTone development through GitHub
 
-> **Translated from:** `docs/WORKFLOW.md` at `main` `59dd26a4`, 2026-11-23. Russian is canonical.
+> **Condensed English summary of the Russian process documents** (`docs/archive/WORKFLOW.md`, `AGENTS.md`) at `main` `bfd1452b`, 2026-11-30. It is not a literal translation; Russian is canonical and wins on any disagreement.
 
 ## 1. Sources of truth
 
@@ -54,17 +54,17 @@ Order: read the Issue → create the branch through the API → record `Executor
 ## 7. Pull requests
 
 - Conventional Commits, small PRs, `main` is never changed directly.
-- Every PR lists the affected [SCENARIOS](../archive/SCENARIOS.md) IDs and updates their "last result" to "accepted by automated checks" with the PR and CI run after merge.
-- Every PR updates the [REQUIREMENTS](../archive/REQUIREMENTS.md) rows it touches: status and proof. A requirement cannot be silently skipped, deleted or considered met without evidence. Cancelling or changing a requirement is an owner decision (ADR or message date); the row is marked ⛔.
 - Changing a check inside an existing test within a fix PR requires justification in the PR description.
+- Do not delete or weaken an existing test that failed after your change — fix the app code, not the test.
 
 ## 8. Documentation discipline
 
+- At the end of a task update **only** `CHANGELOG.md` (1–2 lines) and `docs/KNOWN_ISSUES.md` (`AGENTS.md` §4).
 - `docs/STATUS.md`, `docs/KNOWN_ISSUES.md`, `docs/TESTING.md` describe **current** state only: replace outdated content, do not append below. STATUS is at most two pages.
 - Chronology goes to `CHANGELOG.md` (one entry per PR); detailed journals, when needed, to `docs/archive/`.
-- At the end of a PR update: STATUS, CHANGELOG, KNOWN_ISSUES (remove fixed items), ADR index, and when relevant CURRENT_DECISIONS, ROADMAP, OPEN_QUESTIONS.
-- Documents, reports and commits are in Russian; code identifiers are English. Comments explain "why".
-- Only depersonalised numbers and error codes go into Git — no screenshots with track names.
+- Documents, reports and commits are in Russian; code identifiers are English.
+- Only depersonalised numbers and error codes go into Git.
+- Historical documents under `docs/archive/` do not describe current decisions.
 
 ## 9. Architectural decisions
 

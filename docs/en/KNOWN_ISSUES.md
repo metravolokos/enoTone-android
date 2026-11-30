@@ -1,8 +1,8 @@
 # KNOWN ISSUES — current defects and limitations
 
-> **Translated from:** `docs/KNOWN_ISSUES.md` at `main` `59dd26a4`, 2026-11-23. Russian is canonical: if they disagree, Russian wins.
+> **Translated from:** `docs/KNOWN_ISSUES.md` at `main` `bfd1452b`, 2026-11-30. Russian is canonical: if they disagree, Russian wins.
 
-**Snapshot:** 2026-11-23 · version `0.6.2` · `main` `59dd26a4`. Acceptance is by automated checks ([ADR-0104](https://github.com/metravolokos/enoTone-android/blob/main/docs/DECISIONS/ADR-0104-auto-acceptance.md)). A defect found on a device becomes a separate Issue labelled `bug`.
+**Snapshot:** 2026-11-30 · version `0.6.2` · `main` `bfd1452b`. Acceptance is by automated checks ([ADR-0104](https://github.com/metravolokos/enoTone-android/blob/main/docs/DECISIONS/ADR-0104-auto-acceptance.md)). A defect found on a device becomes a separate Issue labelled `bug`.
 
 Only defects confirmed on the current code belong here. Findings that need an owner decision or a new ADR are tracked in Issues, not in this list.
 
@@ -18,8 +18,6 @@ Only defects confirmed on the current code belong here. Findings that need an ow
 | `EnoTonePlaybackService` is `exported="false"` and there is no `MediaLibraryService` | External `MediaController` / Android Auto may fail to connect (unverified) | Later |
 | Bluetooth MediaSession does not implement `onPlaybackResumption` after process death | A headset cannot auto-resume without opening the app | Separate PR |
 | Catalog loading (`ensureCatalog`) has no retry of its own: a `repository.load()` failure publishes `NO_TRACKS_IN_ROOM`, and the next load is opportunistic only (re-verifying the same account, a track change or opening Now Playing through `loadArtwork`, account change, a new library revision, service reconnect). There is no timer, budget or backoff for catalog loading; the queue-restore budget does not cover it (owner decision on #254, Q4) | If the load fails at startup and the user performs none of those actions, the player catalog stays empty: the queue is not restored and the album and artwork are not shown | Separate Issue; this row is removed once `ensureCatalog` gets its own bounded retry (budget + backoff) proven by a behavioural reload test |
-| The playback service keeps its binding while paused in the background: `isForeground=true`, `am stopservice` is rejected | The states that #258 and the #268 regression were written for are nearly unreachable in practice | See [#273](https://github.com/metravolokos/enoTone-android/issues/273) — awaiting an owner decision |
-| The `OPEN_NOW_PLAYING` extra does not open Now Playing on an already running activity without `NEW_TASK` / `singleTop` | External calls break; the notification itself sends correct flags, so the user path is unaffected | See [#274](https://github.com/metravolokos/enoTone-android/issues/274) |
 
 ## Data and privacy
 
@@ -27,6 +25,7 @@ Only defects confirmed on the current code belong here. Findings that need an ow
 |---|---|---|
 | Library import does not check `AccountSession.blocks()`: the `LibrarySnapshotStore.save()` transaction can commit after `deleteAccountData` and after the Keystore is cleared | The cleanup proof becomes false; the next launch falls into fail-closed. Data is **not** lost — the guard fails in the safe direction | Low priority: the window is narrow (tap Refresh and Sign out in a row), and fail-closed already prevents loss. Fix by checking `blocks()` in `LibraryIndexingGateway.update()` |
 | When artwork masters are deleted, an unreadable `ref-*.txt` in either store makes the reference set incomplete and cleanup **skips reclaiming every orphaned master** | The opposite of what it sounds like: no other account's artwork is lost (that is the protection), but orphaned masters stay on disk with no diagnostics entry. Reading refs from `cacheDir` too widened the blast radius: one corrupt cache file now blocks reclamation of the permanent store | Separate Issue; distinguish "unreadable legacy ref" (keep the master, reclaim the rest) from "unreadable permanent ref" ([AccountArtworkFileCleanup.kt:64-80](app/src/main/java/app/enotone/android/AccountArtworkFileCleanup.kt#L64-L80)) |
+| The artist-portrait registry `enotone-artist-artwork-v2` is global, not per account ([ADR-0107](https://github.com/metravolokos/enoTone-android/blob/main/docs/DECISIONS/ADR-0107-artist-covers-folder.md)) | Signing out of any account deletes portraits for all; with the owner's single current account there is no practical impact | Account key in the registry — together with source merging (phase D, [ADR-0106](https://github.com/metravolokos/enoTone-android/blob/main/docs/DECISIONS/ADR-0106-source-endpoint-model.md)) |
 
 ## Data and network
 
@@ -36,12 +35,14 @@ Only defects confirmed on the current code belong here. Findings that need an ow
 | FTS4 abandoned (#143, ADR-0091): the index is removed, Room v7, search runs over precomputed keys | No separate measurement of search latency ≤20 ms | Per [ADR-0104](https://github.com/metravolokos/enoTone-android/blob/main/docs/DECISIONS/ADR-0104-auto-acceptance.md) acceptance does not require a measurement; a complaint becomes a separate Issue |
 | Three HTTP stacks (Ktor CIO, `HttpURLConnection`, `HttpsURLConnection`) with no shared backoff with jitter | Duplicated logic; system proxy/VPN behaviour for Ktor CIO is unverified | Requires an ADR on a unified HTTP stack |
 | Tags are read for MP3/FLAC only; ID3v2.3 tag-level unsync is deliberately rejected; MPEG-2/2.5 and hybrid unsync lack fixtures (#182) | Other formats and rare ID3 cases are only partially supported | Separate decision and tests ([#182](https://github.com/metravolokos/enoTone-android/issues/182)) |
+| "Re-index the whole library" does not re-read the `ArtistCover` folder; manual artwork-storage cleanup also removes the portrait registry ([ADR-0107](https://github.com/metravolokos/enoTone-android/blob/main/docs/DECISIONS/ADR-0107-artist-covers-folder.md)) | Portraits return only after the next "Import / update library" (the registry is refreshed by a normal import, not by re-index) | Deliberate boundaries of ADR-0107; a re-index hook or registry preservation on cleanup is only by owner decision |
 
 ## Architecture and quality
 
 | Problem | Plan |
 |---|---|
 | `artworkJob` can be cancelled by a repeated `refreshArtwork()` while `selecting` holds `LOADING`; a transition to `PLAYING` without a `trackId` change does not restart artwork loading | Measurement and a test before fixing |
+| `rememberLibraryViewModel` keys the ViewModel on `(email, password, endpoint)`: when the folder changes (sign-out → sign-in with the same credentials but a different endpoint) the old instance stays in the Activity `ViewModelStore` until the Activity is destroyed | [#317](https://github.com/metravolokos/enoTone-android/issues/317): a single active VM or explicit clearing of the old key; cover with a lifecycle test |
 | Installing the APK outside an app store triggers a generic "threat detected" warning from the installer on some vendor ROMs (first seen on `0.6.0-preview.429`). This is a general warning for apps outside the store; permissions and libraries have been checked, there are no third-party SDKs | Tap "Install"; the only way to remove the warning is publishing to AppGallery / F-Droid — see OPEN_QUESTIONS |
 | Compose BOM `2026.11.01` (Compose 1.13) requires compileSdk `37.1`; waiting for publication and an owner decision | Stay on the published stable BOM `2026.09.00`; do not change compileSdk without an owner decision |
 | The older `tools/test_*_contract.py` checked source text instead of behaviour | **Removed** 2026-11-28 together with Roborazzi; behaviour is covered by JUnit/Robolectric/Compose UI. Do not add new text contracts |
@@ -59,12 +60,12 @@ Only defects confirmed on the current code belong here. Findings that need an ow
 | Problem | What to decide |
 |---|---|
 | Legacy sign-out journal with `pending=true`, empty vault and non-empty Room without a manifest | Fail-closed per [ADR-0103](https://github.com/metravolokos/enoTone-android/blob/main/docs/DECISIONS/ADR-0103-legacy-signout-recovery.md): such a leftover is not recovered automatically. Either build a manual completion screen (option 2 in the ADR) or accept it as is |
-| Ten scenarios without automated coverage | Either add tests or explicitly accept the gap — see `docs/SCENARIOS.md` (Russian) |
+| Ten scenarios without automated coverage | Either add tests or explicitly accept the gap — see `docs/archive/SCENARIOS.md` (Russian) |
 | Sorting, playlists, offline cache, global search, diagnostics export | See [#266](https://github.com/metravolokos/enoTone-android/issues/266) |
 
 ## Not implemented from the original spec (scope, not defects)
 
-Diagnostic report export and a ring log buffer; `ACTION_VIEW`/`SEND`; SAF source; AI settings and interfaces; playlist UI; landscape and tablets (orientation is locked to portrait).
+Diagnostic report export and a ring log buffer; `ACTION_VIEW`/`SEND`; local files as a source (SAF, phase C); AI settings and interfaces; playlist UI; landscape and tablets (orientation is locked to portrait).
 
 Queue deletion and reordering (Q2, #193) were cancelled by the owner; returning to them requires the owner's initiative and a design. Tag editing with cloud write-back (TAG-EDIT, #200) was **cancelled by the owner on 2026-11-21** — not deferred: the feature is too complex for a simple player. Tag reading, indexing and tag-based grouping remain in place.
 

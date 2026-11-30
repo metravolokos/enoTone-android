@@ -16,7 +16,7 @@ labels: design-needed
 
 ## Что заблокировано
 
-<!-- PR, задача, сценарии (ID из docs/SCENARIOS.md) -->
+<!-- PR, задача, сценарии (ID из docs/archive/SCENARIOS.md) -->
 
 ## Готово, когда
 

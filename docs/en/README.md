@@ -17,15 +17,17 @@ The project is developed by a Russian-speaking owner, so process documents, ADRs
 | [TESTING](TESTING.md) | Build checks, test layers, acceptance model |
 | [STATUS](STATUS.md) | Current project state |
 | [KNOWN_ISSUES](KNOWN_ISSUES.md) | Known defects and accepted limitations |
+| [QUEUE](QUEUE.md) | The single order of work (translated from `docs/archive/QUEUE.md`) |
+| [WORKFLOW](WORKFLOW.md) | Process and coordination — condensed English summary of `docs/archive/WORKFLOW.md` and `AGENTS.md` |
 
 ## Not translated, available in Russian
 
 | Document | Why |
 |---|---|
-| `docs/DECISIONS/ADR-*.md` (104 files) | Decision records are historical and immutable; they are superseded by new ADRs, never edited. Translation would risk drift. |
+| `docs/DECISIONS/ADR-*.md` (107 files) | Decision records are historical and immutable; they are superseded by new ADRs, never edited. Translation would risk drift. |
 | `docs/REDUCTION_REVIEWS.md`, `docs/DESIGN_PLAN.md` | Internal review and design-planning tracking. |
 | `docs/ORIGINAL_PROMPT_AllMusic_Player.md`, `docs/USER_SPEC_RU.md` | Original owner specifications — quoted sources, not maintained documents. |
-| `docs/archive/*` | Historical snapshots, including the former process documents (`WORKFLOW.md`, `QUEUE.md`, `AUDIT_PROTOCOL.md`, `REVIEW_REPORT_TEMPLATE.md`, `SCENARIOS.md`, `REQUIREMENTS.md`, `DEVLOG.md`). |
+| `docs/archive/*` (except QUEUE, translated, and WORKFLOW, summarised) | Historical snapshots, including the former process documents (`AUDIT_PROTOCOL.md`, `REVIEW_REPORT_TEMPLATE.md`, `SCENARIOS.md`, `REQUIREMENTS.md`, `DEVLOG.md`). |
 
 ## Keeping the sets in sync
 
