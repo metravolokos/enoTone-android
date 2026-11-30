@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## DETEKT-ARTCOVER — 11 находок detekt в :data (Issue #325)
+
+Убраны пред-существующие находки detekt, пришедшие с PR #321 (ADR-0107): `:data:detekt` был красным на `main` (baseline их не содержал). `ArtistCoverNames.normalize/variants` — снижено число `return` (ReturnCount), маски и сдвиги нибблов вынесены в константы (MagicNumber); `ArtistCoverRegistry` — разбор строки реестра вынесен в отдельный top-level `ArtistCoverRegistryCodec` (снял `CyclomaticComplexMethod` у `read` и `LoopWithTooManyJumpStatements`), сравнение версий `sameVersion` разложено на короткие предикаты (`ReturnCount`, `CyclomaticComplexMethod`). Поведение не изменялось: `ArtistCoverRegistryTest` и `ArtistCoverNamesTest` прошли без правок. Оставшийся долг detekt в `:core` (31 находка, файлы PR #320/#321) — отдельная Issue. Issue [#325](https://github.com/metravolokos/enoTone-android/issues/325).
+
 ## D4c-fix-followup — строгий разбор `Last-Modified` (Issue #311)
 
 `OfflineTrackCatalog.parseHttpDate` разбирал HTTP-дату `Last-Modified` через `DateTimeFormatter.RFC_1123_DATE_TIME` со стандартным `ResolverStyle.SMART`, из-за чего невозможная календарная дата (`Mon, 31 Nov 2026 08:00:00 GMT`) молча нормализовалась в выдуманную (`2026-11-30`) вместо `null`. Теперь форматтер применяется со `ResolverStyle.STRICT`, поэтому невозможная дата даёт `DateTimeParseException` → `null`; корректные даты и пустые/битые значения не меняются. Добавлен поведенческий кейс в `OfflineTrackCatalogTest` (`31 Nov` → `sourceModifiedEpochMs == null`), красный на прежнем коде. Схема Room, правило `firstSeenEpochMs` и сортировки не затронуты. Issue [#311](https://github.com/metravolokos/enoTone-android/issues/311).
