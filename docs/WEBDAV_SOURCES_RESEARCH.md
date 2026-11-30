@@ -1,8 +1,8 @@
 # Исследование: расширение источников музыки (папка Cloud.Mail.ru, альтернативные WebDAV, локальные файлы)
 
-> **Статус:** исследование + принятое решение [ADR-0106](DECISIONS/ADR-0106-source-endpoint-model.md) (Вариант 1, 2026-11-28). Первый срез — [Issue #313](https://github.com/metravolokos/enoTone-android/issues/313). Код ещё не изменён.
-> **Срез:** `main` `56a4b96b` (2026-11-28).
-> **Связанные решения и требования:** [R-6.1b](REQUIREMENTS.md) (настраиваемый корневой путь, ❌), [R-4.2](REQUIREMENTS.md) (`MusicSource`, ❌), [R-3.4](REQUIREMENTS.md) (три HTTP-стека), [ADR-0003](DECISIONS/ADR-0003-webdav.md), [ADR-0010](DECISIONS/ADR-0010-sources.md), [ADR-0014](DECISIONS/ADR-0014-flat-listing.md), [ADR-0018](DECISIONS/ADR-0018-webdav-range-one-file.md), [ADR-0031](DECISIONS/ADR-0031-media3-one-track-playback.md), [ADR-0080](DECISIONS/ADR-0080-permanent-login-sign-out.md).
+> **Статус:** исследование + принятое решение [ADR-0106](DECISIONS/ADR-0106-source-endpoint-model.md) (Вариант 1, 2026-11-28). Фаза A1 (настраиваемая папка Mail.ru, [Issue #313](https://github.com/metravolokos/enoTone-android/issues/313)) слита в [PR #316](https://github.com/metravolokos/enoTone-android/pull/316); фаза B (Яндекс.Диск) — в [PR #320](https://github.com/metravolokos/enoTone-android/pull/320). Открытый follow-up A1 — [Issue #317](https://github.com/metravolokos/enoTone-android/issues/317).
+> **Срез:** `main` `bfd1452b` (2026-11-30).
+> **Связанные решения и требования:** [R-6.1b](archive/REQUIREMENTS.md) (настраиваемый корневой путь, ❌), [R-4.2](archive/REQUIREMENTS.md) (`MusicSource`, ❌), [R-3.4](archive/REQUIREMENTS.md) (три HTTP-стека), [ADR-0003](DECISIONS/ADR-0003-webdav.md), [ADR-0010](DECISIONS/ADR-0010-sources.md), [ADR-0014](DECISIONS/ADR-0014-flat-listing.md), [ADR-0018](DECISIONS/ADR-0018-webdav-range-one-file.md), [ADR-0031](DECISIONS/ADR-0031-media3-one-track-playback.md), [ADR-0080](DECISIONS/ADR-0080-permanent-login-sign-out.md).
 > **Смета провайдеров:** см. §5; **протокол проверки провайдера перед поддержкой** — §6.
 
 ## 1. Что просит владелец
@@ -117,7 +117,7 @@
 ### 4.2 Yandex.Disk
 - Endpoint `https://webdav.yandex.ru/`, корень — весь диск, папка задаётся пользователем. Basic: логин Яндекс + **WebDAV app password**.
 - **Ограничение тарифа:** с **22.06.2026 WebDAV только на платном Yandex 360**; бесплатный диск WebDAV не даёт.
-- Поведение `Range`/`ETag`/`Content-Range` публично **не подтверждено** (UNCONFIRMED). Транспорт тот же WebDAV, но паритет «как Mail.ru» нельзя обещать без пробы (§6).
+- Capability-probe `tools/probe_webdav.py` на `webdav.yandex.ru` — **PASS**: точные `206`/`Content-Range`, strong ETag, `If-Range`, стабильный листинг. Фаза B реализована и слита ([PR #320](https://github.com/metravolokos/enoTone-android/pull/320)).
 - Реализационно — не «второй хост» руками, а следствие endpoint-модели.
 
 ### 4.3 Локальные файлы
@@ -149,8 +149,8 @@
 | OpenCloud | `/remote.php/dav/spaces/SPACE/` | Basic + app token | исходники: `206`/`Content-Range`/`Accept-Ranges` ✅; **`If-Range` не реализован** | возможен статус `425` processing |
 | Nutstore/Jianguoyun | `dav.jianguoyun.com/dav/` | Basic + app password | офиц. клиент жёстко требует `206`; формат `Content-Range`/ETag UNCONFIRMED | лимит 1500 запросов/30 мин (paid) |
 | Koofr | `app.koofr.net/dav/Koofr/` | Basic + app password (обязателен) | UNCONFIRMED | free tier; 429 после неверных паролей |
-| pCloud EU/US | `ewebdav|webdav.pcloud.com/` | Basic, **основной пароль** | UNCONFIRMED | free; при 2FA — email-подтверждение (не для unattended) |
-| Yandex.Disk | `webdav.yandex.ru/` | Basic + WebDAV app password | UNCONFIRMED | с 22.06.2026 только платный Yandex 360 |
+| pCloud EU/US | `ewebdav.pcloud.com` / `webdav.pcloud.com` | Basic, **основной пароль** | UNCONFIRMED | free; при 2FA — email-подтверждение (не для unattended) |
+| Yandex.Disk | `webdav.yandex.ru/` | Basic + WebDAV app password | **PASS** (probe, [PR #320](https://github.com/metravolokos/enoTone-android/pull/320)): `206`/`Content-Range`, strong ETag, `If-Range` | с 22.06.2026 только платный Yandex 360 |
 | kDrive, MagentaCLOUD, legacy ownCloud, Seafile, HiDrive (IONOS/STRATO), GMX/WEB.DE, 1&1, Hetzner Box, Disroot | разные | app password/OTP | UNCONFIRMED | второй эшелон; OTP HiDrive 30/60 мин непригоден для постоянного входа |
 
 **Проблемы username/auth, не только хост:**
@@ -217,7 +217,7 @@
 - Смена папки/источника — только через выход и повторный вход; при живом входе поле папки недоступно.
 
 **Порядок работы исполнителя (по WORKFLOW §5):**
-1. Взять Issue #313 (после того как владелец даст метку `state:ready` и приоритет). Ветка `<type>/sources-a1-...` от свежего `main`; атомарный захват по WORKFLOW §5 (создание ветки через `POST /git/refs`, не `git push`).
+1. Фаза A1 завершена (#313 → PR #316); открытый follow-up A1 — [Issue #317](https://github.com/metravolokos/enoTone-android/issues/317) (старые keyed `LibraryViewModel` при смене папки). Следующие шаги — фазы C (локальные файлы/SAF) и D (объединение источников), выносятся в Issues по мере готовности предпосылок. Ветка `<type>/sources-...` от свежего `main`; атомарный захват по WORKFLOW §5 (создание ветки через `POST /git/refs`, не `git push`), после метки `state:ready` и приоритета от владельца.
 2. Прочитать: ADR-0106, это исследование, ADR-0080 (порядок выхода), ADR-0014/0015 (flat-листинг), ADR-0018/0031 (Range/воспроизведение), `docs/MODULE_MAP.md`.
 3. Точки входа в код — исследование §2.1 (7 сторожей) и §2.2 (что уже настраиваемо). Правки — маленькими PR; Scope не расширять.
 4. Поведенческие тесты вместо строковых контрактов (AUDIT_PROTOCOL §88-89). `tools/mock_webdav.py` параметризовать.
@@ -230,8 +230,8 @@
 ## 9. Риски и открытые вопросы
 
 - **Идентичность/смешивание** при смене источника/папки без endpoint-aware ID — потеря данных и путаница обложек/очереди (§2.4).
-- **Три HTTP-стека** (Ktor CIO, HttpURLConnection, HttpsURLConnection) — до единого слоя мультипровайдерность преждевременна ([R-3.4](REQUIREMENTS.md), [KNOWN_ISSUES](KNOWN_ISSUES.md)).
+- **Три HTTP-стека** (Ktor CIO, HttpURLConnection, HttpsURLConnection) — до единого слоя мультипровайдерность преждевременна ([R-3.4](archive/REQUIREMENTS.md), [KNOWN_ISSUES](KNOWN_ISSUES.md)).
 - **Рекурсия vs папка:** настраиваемая папка не даёт вложенных подпапок без отдельного решения.
 - **Vault v2:** расширение формата входа требует версионирования (v1 = Cloud `/AllMusic`), без утечек пути в Room/логи/бэкап/Intent.
 - **Локальный источник и выход/смена аккаунта:** у локального нет Keystore-входа; семантику «сброса» надо определить.
-- **Яндекс:** тариф (платный Yandex 360) и неподтверждённый Range — внешние предпосылки.
+- **Яндекс:** тариф (с 22.06.2026 WebDAV только на платном Yandex 360) — внешняя предпосылка. Range/ETag/`Content-Range` **подтверждены** capability-probe `tools/probe_webdav.py` ([PR #320](https://github.com/metravolokos/enoTone-android/pull/320)).

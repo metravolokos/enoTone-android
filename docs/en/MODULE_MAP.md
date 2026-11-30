@@ -1,6 +1,6 @@
 # Module map — where each concern lives
 
-> **Translated from:** `docs/MODULE_MAP.md` at `main` `59dd26a4`, 2026-11-23. Russian is canonical.
+> **Translated from:** `docs/MODULE_MAP.md` at `main` `bfd1452b`, 2026-11-30. Russian is canonical.
 
 Use this to jump straight to the code for a concern instead of searching the tree.
 
@@ -17,14 +17,16 @@ Use this to jump straight to the code for a concern instead of searching the tre
 | Tag parsing (MP3/FLAC) | `data/.../FastAudioTagReader.kt`, `EmbeddedArtworkPayloadReader.kt` |
 | Indexing sessions and limits | `data/.../ManagedTagIndexSession.kt`, `ParallelTagIndexer.kt`, `app/.../IndexingRunner.kt`, `IndexingForegroundService.kt` |
 | Artwork: fetch, cache, masters, refs | `app/.../ArtworkPreviewRepository.kt`, `AccountArtworkFileCleanup.kt`, `AlbumArtworkCatalog.kt` |
+| Artist portraits (ArtistCover folder) | `app/.../ArtistArtworkRepository.kt`, `ArtistPortrait.kt`; `core/.../ArtistCoverListingParser.kt`; `data/.../ArtistCoverRegistry.kt` |
 | Now Playing screen, player UI | `app/.../FeatureNowPlayingScreen.kt`, `PlayerViewModel.kt` |
 | Queue: playback, edit, persistence | `playback/.../PreviewAudioPlayback.kt`, `QueueEditPlanner.kt`, `QueueStateFileStore.kt`, `PersistedQueueState.kt` |
 | Playback service (MediaSession) | `playback/.../EnoTonePlaybackService.kt` |
-| Streaming over WebDAV | `playback/.../WebDavMedia3DataSource.kt`, `data/.../WebDavRangeReader.kt` |
+| Streaming over WebDAV | `playback/.../WebDavMedia3DataSource.kt`, `data/.../WebDavRangeReader.kt`; configurable endpoint `core/.../SourceEndpoint.kt` (ADR-0106) |
 | Transient audio cache | `playback/.../TransientMediaCache.kt`, `TransientCachePolicy.kt` |
 | Network availability signal | `core/.../NetworkMonitor.kt` |
 | Database schema and migrations | `core/.../EnoToneDatabase.kt`, `core/schemas/` |
-| Design system (theme, colours, components) | `core/` (package `app.enotone.android.core.ui`) || Design sources and generators | `design/` — see [`design/AGENTS.md`](../../design/AGENTS.md) |
+| Design system (theme, colours, components) | `core/` (package `app.enotone.android.core.ui`) |
+| Design sources and generators | `design/` — see [`design/AGENTS.md`](../../design/AGENTS.md) |
 | Settings and diagnostics | `app/.../SettingsScreen.kt`, `SettingsDiagnosticsScreen.kt`, `DiagnosticReportSanitizer.kt` |
 
 ## Build and tooling

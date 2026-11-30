@@ -4,7 +4,7 @@ about: Самодостаточная Issue с коротким маршруто
 title: "task: "
 ---
 
-<!-- Оперативный статус/приоритет находятся ТОЛЬКО в labels Issue: state:ready/in-progress/review/device-test/blocked и P0/P1/P2/P3. Без state:ready запуск запрещён. Перечень и переходы — docs/WORKFLOW.md. -->
+<!-- Оперативный статус/приоритет находятся ТОЛЬКО в labels Issue: state:ready/in-progress/review/blocked и P0/P1/P2/P3 (метки state:device-test нет — ADR-0104). Без state:ready запуск запрещён. Перечень и переходы — docs/archive/WORKFLOW.md. -->
 
 ## Идентификатор и результат
 - ID / этап:

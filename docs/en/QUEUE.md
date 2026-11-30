@@ -1,6 +1,6 @@
 # Work queue — the single order of work
 
-> **Translated from:** `docs/QUEUE.md` at `main` `1e6d1706`, 2026-11-28. Russian is canonical.
+> **Translated from:** `docs/archive/QUEUE.md` at `main` `bfd1452b`, 2026-11-30. Russian is canonical.
 > **Single source of ordering.** If an Issue, ROADMAP or chat contradicts this file, this file wins.
 
 ## How to read it
@@ -45,12 +45,25 @@ Technical defects: races, atomicity, cleanup ordering.
 | Priority | Issue | What |
 |---|---|---|
 | **P3** | [#296](https://github.com/metravolokos/enoTone-android/issues/296) | Eager artist-detail plans — needs a measurement |
+| **P2** | [#311](https://github.com/metravolokos/enoTone-android/issues/311) | D4c-fix-followup: strict `Last-Modified` parsing (R-1 from review #309), label `bug` |
 
 **Closed in this wave:** #254 — PR #291; #255 — PR #294; #257 (premature `DONE` + library revision) — PR #295; #258 (bind reconnect, double reload, docs) — PR #297; #292 (legacy artwork copy) — PR #298; #256 (fail-closed sign-out, legacy artwork, risk class R) — PR #288 and #289.
 
 **Why last.** These are invisible defects: the user does not notice until they hit data loss. `#254`–`#258` and #292 are closed. #296 remains — it awaits an FPS measurement. #266 was triaged by the owner: P-3 (#299) and the new queue contract (#302, merged in PR #303) were taken, the rest deferred.
 
 **Note:** backoff only covers the bind-timeout branch. `onServiceDisconnected` and `onBindingDied` still reconnect immediately, so the overlap between `#258` and `#273` remains partial: whether the FGS binding is normal stays a separate owner decision.
+
+## Wave 4 — music sources (since 2026-11-28)
+
+An owner-approved extension: a configurable Cloud.Mail.ru folder, then Yandex and local files.
+
+| Priority | Issue | What |
+|---|---|---|
+| **P3** | [#317](https://github.com/metravolokos/enoTone-android/issues/317) | SOURCES-A1-followup: stale keyed `LibraryViewModel` instances remain in the Activity store when the folder changes |
+
+**Closed in this wave:** #313 (A1, configurable Mail.ru folder) — PR #316; phase B (Yandex.Disk) — PR #320 (no separate Issue, per [ADR-0106](https://github.com/metravolokos/enoTone-android/blob/main/docs/DECISIONS/ADR-0106-source-endpoint-model.md)).
+
+**Why a separate wave.** This is a product extension, not an audit finding; it depends on the accepted [ADR-0106](https://github.com/metravolokos/enoTone-android/blob/main/docs/DECISIONS/ADR-0106-source-endpoint-model.md). Phases C (local files) and D (source merging) are filed as Issues once their prerequisites are ready. Strategy — [WEBDAV_SOURCES_RESEARCH](../WEBDAV_SOURCES_RESEARCH.md) §8, §8a.
 
 ## Ordering rules
 

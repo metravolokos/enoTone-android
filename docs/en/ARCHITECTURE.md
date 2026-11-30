@@ -1,11 +1,11 @@
 # Architecture — enoTone Android
 
-> **Translated from:** `docs/ARCHITECTURE.md` at `main` `59dd26a4`, 2026-11-23.
+> **Translated from:** `docs/ARCHITECTURE.md` at `main` `bfd1452b`, 2026-11-30.
 > The Russian document is canonical. If they disagree, Russian wins.
 
 ## Overview
 
-enoTone is a native Android audio player for personal music stored in Cloud.Mail.ru, accessed over HTTPS WebDAV. The verified layout is a flat `/AllMusic` folder. No Google Play Services, no Firebase, no telemetry.
+enoTone is a native Android audio player for personal music stored in Cloud.Mail.ru or Yandex.Disk, accessed over HTTPS WebDAV. The source folder is configurable by the user (default Mail.ru `/AllMusic`), per [ADR-0106](https://github.com/metravolokos/enoTone-android/blob/main/docs/DECISIONS/ADR-0106-source-endpoint-model.md). No Google Play Services, no Firebase, no telemetry.
 
 Single-activity Compose app with a process-scoped service layer. Media3 owns playback; Room owns the local catalogue; the filesystem owns artwork and queue checkpoints.
 
@@ -35,7 +35,7 @@ Kotlin packages keep their historical names (`app.enotone.android`, `app.enotone
 ## Data flow
 
 ```
-WebDAV (Cloud.Mail.ru)
+WebDAV (Cloud.Mail.ru / Yandex.Disk, configurable folder)
     │  PROPFIND Depth:1, Range GET
     ▼
 :core (network)  ──►  :data  ──►  :core (Room)

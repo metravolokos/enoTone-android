@@ -1,6 +1,6 @@
 # Testing and acceptance
 
-> **Translated from:** `docs/TESTING.md` at `main` `59dd26a4`, 2026-11-23. Russian is canonical.
+> **Translated from:** `docs/TESTING.md` at `main` `bfd1452b`, 2026-11-30. Russian is canonical.
 
 ## 1. What runs in CI
 
@@ -101,6 +101,6 @@ Line endings are canonical LF enforced by `.gitattributes` ([ADR-0096](https://g
 
 ## See also
 
-- [SCENARIOS](../archive/SCENARIOS.md) (Russian) — the 136-scenario catalogue with per-item results
+- [SCENARIOS](../archive/SCENARIOS.md) (Russian) — the user-scenario catalogue with per-item results
 - [QUEUE](QUEUE.md) — what to work on next
 - Russian canonical: [`docs/TESTING.md`](../TESTING.md)
