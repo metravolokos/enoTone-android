@@ -102,6 +102,8 @@ class OfflineTrackCatalogTest {
             track(2, "blank.flac").copy(remoteModified = "  "),
             track(3, "garbage.flac").copy(remoteModified = "not-a-date"),
             track(4, "missing.flac"),
+            // Невозможная календарная дата: SMART-резолвер молча превратил бы 31 Nov в 30 Nov.
+            track(5, "impossible.flac").copy(remoteModified = "Mon, 31 Nov 2026 08:00:00 GMT"),
         )).associateBy { it.id }
         val expected = java.time.ZonedDateTime.parse(
             "Sun, 08 Nov 2026 08:00:00 GMT",
@@ -111,6 +113,7 @@ class OfflineTrackCatalogTest {
         assertEquals(null, rows.getValue("id-2").sourceModifiedEpochMs)
         assertEquals(null, rows.getValue("id-3").sourceModifiedEpochMs)
         assertEquals(null, rows.getValue("id-4").sourceModifiedEpochMs)
+        assertEquals(null, rows.getValue("id-5").sourceModifiedEpochMs)
     }
 
     @Test fun durationFlowsIntoTheLocalTrackModelWithoutChangingItsUnknownValue() {

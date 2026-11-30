@@ -4,6 +4,7 @@ import app.enotone.database.RemoteTrackEntity
 import java.time.DateTimeException
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
+import java.time.format.ResolverStyle
 import java.util.Locale
 
 /**
@@ -38,6 +39,14 @@ data class OfflineTrackRow(
 }
 
 object OfflineTrackCatalog {
+    /**
+     * Строгий резолвер для `Last-Modified`: невозможная календарная дата (`31 Nov`) даёт
+     * `DateTimeParseException`, а не нормализуется SMART-режимом в выдуманную. Иммутабелен
+     * и потокобезопасен; создаётся один раз, а не на каждую строку каталога.
+     */
+    private val HTTP_DATE: DateTimeFormatter =
+        DateTimeFormatter.RFC_1123_DATE_TIME.withResolverStyle(ResolverStyle.STRICT)
+
     private val titleOrder = Comparator<OfflineTrackRow> { left, right ->
         LibraryText.compare(left.title, right.title).takeIf { it != 0 }
             ?: left.id.compareTo(right.id)
@@ -101,10 +110,12 @@ object OfflineTrackCatalog {
     /**
      * `Last-Modified` в формате HTTP (RFC 1123, `Sun, 08 Nov 2026 08:00:00 GMT`).
      * Неразобранная или пустая дата — `null`: чужой формат сервера не должен ронять каталог.
+     * Строгий резолвер: невозможная календарная дата (`31 Nov`) тоже даёт `null`,
+     * а не нормализуется SMART-режимом в выдуманную (`30 Nov`).
      */
     private fun parseHttpDate(raw: String?): Long? = try {
         raw?.takeIf { it.isNotBlank() }
-            ?.let { ZonedDateTime.parse(it.trim(), DateTimeFormatter.RFC_1123_DATE_TIME) }
+            ?.let { ZonedDateTime.parse(it.trim(), HTTP_DATE) }
             ?.toInstant()
             ?.toEpochMilli()
     } catch (_: DateTimeException) {
