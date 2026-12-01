@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## DOCS-SYNC — оперативные срезы и зеркала `docs/en` приведены к `main` `2cd05a93`
+
+`tools/update_doc_snapshots.py` поднял срезы `STATUS`, `ROADMAP`, `KNOWN_ISSUES`, `ARCHITECTURE` и индекса ADR до `2cd05a93` (2026-12-01); вручную обновлены `CURRENT_DECISIONS` (у него другой формат строки, скрипт её не видит), `QUEUE` (3 открытые задачи, #311 и #317 закрыты), `WEBDAV_SOURCES_RESEARCH`, `DESIGN_PLAN` и корневой `README`. В `docs/en` синхронизированы `STATUS`, `KNOWN_ISSUES`, `QUEUE` и `ARCHITECTURE`; заодно исправлены устаревшие «272 строки» на 285 в `en/STATUS` и `en/README`. `en/TESTING` и `en/MODULE_MAP` остались на `bfd1452b`: их русские источники не менялись с прошлого docs-sync (#323). Изменений кода нет.
+
 ## LIB-VM-SINGLE — один активный `LibraryViewModel` на текущую папку (Issue #317)
 
 `rememberLibraryViewModel` больше не оставляет прежний экземпляр в Activity `ViewModelStore` при смене папки: ViewModel'и медиатеки живут в одном Activity-scoped `LibraryViewModelHost`, который при смене ключа (email/password/endpoint) очищает свой store — старый экземпляр получает `onCleared()`, его `viewModelScope` отменяется, и он перестаёт читать Room на каждой ревизии. Ключ `libraryViewModelKey`, поведение того же аккаунта и переживание смены конфигурации не изменились. Покрыто Robolectric/Compose lifecycle-тестом `LibraryViewModelHostTest`: смена ключа освобождает прежний экземпляр, посторонняя рекомпозиция его переиспользует. Issue [#317](https://github.com/metravolokos/enoTone-android/issues/317).

@@ -37,4 +37,4 @@ When a Russian document changes materially, the English counterpart is updated i
 
 ## The app itself
 
-The **interface is fully translated** into Russian and English: `app/src/main/res/values/strings.xml` (Russian, default) and `app/src/main/res/values-en/strings.xml` (English), 272 strings and 14 plurals each, full parity. The app follows the system language.
+The **interface is fully translated** into Russian and English: `app/src/main/res/values/strings.xml` (Russian, default) and `app/src/main/res/values-en/strings.xml` (English), 285 strings and 14 plurals each, full parity. The app follows the system language.
