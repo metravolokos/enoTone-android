@@ -107,7 +107,7 @@ class FlatLibraryWebDavClient(
                 val xml = """<?xml version="1.0"?><d:propfind xmlns:d="DAV:"><d:prop><d:resourcetype/><d:getetag/><d:getcontentlength/><d:getlastmodified/></d:prop></d:propfind>"""
                 setBody(TextContent(xml, ContentType.Application.Xml))
             }
-            if (response.status.value == 404) return@withContext ArtistCoverListing.EMPTY
+            if (response.status.value == HTTP_NOT_FOUND) return@withContext ArtistCoverListing.EMPTY
             if (response.status.value != 207) {
                 throw FlatWebDavHttpError(response.status.value)
             }
@@ -149,5 +149,6 @@ class FlatLibraryWebDavClient(
     private companion object {
         const val MAX_XML_BYTES = 16 * 1024 * 1024
         const val ARTIST_FOLDER = "ArtistCover"
+        const val HTTP_NOT_FOUND = 404
     }
 }
