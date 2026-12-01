@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## DETEKT-APP — 13 находок detekt в :app (Issue #328)
+
+Убраны пред-существующие находки detekt в `:app` (baseline не входил), делавшие `:app:detekt` красным на `main`; поведение не менялось. `AccountSettingsViewModel` — сложное условие `onProviderChanged` вынесено в `allowsSourceEdit()`, два подряд `try/catch` входа объединены в `persistAcceptedLogin(...)` с прежним порядком «сервис → хранилище» и теми же кодами ошибок. `ArtistArtworkRepository` — `TooManyFunctions` и 7× `ReturnCount` подавлены точечно с обоснованием, magic numbers вынесены в `WEBP_QUALITY`/`HEX_RADIX`/`LOCK_SHARD_HEX_CHARS`. Тест `AccountSettingsViewModelTest` разделён на два файла с общим `FakeAccountSettingsGateway` (LargeClass); все 33 проверки сохранены. Issue [#328](https://github.com/metravolokos/enoTone-android/issues/328).
+
 ## DETEKT-CORE-SOURCES — 31 находка detekt в :core (Issue #326)
 
 Убраны пред-существующие находки detekt в `:core`, не входившие в baseline и делавшие `:core:detekt` красным на `main`. Четыре файла, поведение не менялось:
