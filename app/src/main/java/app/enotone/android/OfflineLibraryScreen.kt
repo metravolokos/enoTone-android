@@ -17,6 +17,8 @@ import app.enotone.library.OfflineTrackRow
 /**
  * ViewModel медиатеки уровня Activity: общий для «Домой» (число песен, «Перемешать всё») и вкладок.
  * Ключ содержит только хеши, не сами данные входа; контейнер не пересоздаётся рекомпозицией.
+ * Живёт ровно один экземпляр для текущего аккаунта/папки: при смене ключа предыдущий
+ * очищается и перестаёт читать Room (#317).
  */
 @Composable
 internal fun rememberLibraryViewModel(
@@ -48,9 +50,10 @@ internal fun rememberLibraryViewModel(
             visiblePages = pages,
         )
     }
-    return viewModel(
+    return rememberKeyedViewModel(
         key = libraryViewModelKey(accountEmail, appPassword, endpoint),
         factory = factory,
+        viewModelClass = LibraryViewModel::class.java,
     )
 }
 
