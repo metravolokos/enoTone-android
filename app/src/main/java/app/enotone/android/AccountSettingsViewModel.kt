@@ -377,8 +377,7 @@ internal class AccountSettingsViewModel(
      */
     fun onProviderChanged(provider: CloudProvider) {
         val current = mutable.value
-        if (current.loggedIn || current.busy || current.signOutFailed ||
-            current.reauthenticationEmail != null) return
+        if (!current.allowsSourceEdit()) return
         if (current.provider == provider) return
         mutable.update { it.copy(provider = provider, folder = "", password = "", error = null) }
     }
@@ -435,30 +434,17 @@ internal class AccountSettingsViewModel(
                             mutable.update { it.copy(error = AccountError.OTHER_ACCOUNT) }
                             return@launch
                         }
-                        try {
-                            // Сервис пишем ДО хранилища: сбой записи настройки не должен
-                            // оставить сохранённый вход (Oracle, находка 7).
-                            gateway.setSourceProvider(current.provider)
-                        } catch (cancelled: CancellationException) {
-                            throw cancelled
-                        } catch (_: Exception) {
-                            mutable.update { it.copy(error = AccountError.STORAGE) }
-                            return@launch
-                        }
-                        try {
-                            gateway.save(current.email, current.password, endpoint)
-                        } catch (cancelled: CancellationException) {
-                            throw cancelled
-                        } catch (_: Exception) {
-                            mutable.update { it.copy(error = AccountError.STORAGE) }
-                            return@launch
-                        }
-                        activeEmail = current.email
-                        mutable.update {
-                            it.copy(loggedIn = true, error = null,
-                                active = StoredWebDavLogin(current.email, current.password, endpoint),
-                                reauthenticationEmail = null,
-                                verifiedVersion = it.verifiedVersion + 1)
+                        val failure = persistAcceptedLogin(current, endpoint)
+                        if (failure == null) {
+                            activeEmail = current.email
+                            mutable.update {
+                                it.copy(loggedIn = true, error = null,
+                                    active = StoredWebDavLogin(current.email, current.password, endpoint),
+                                    reauthenticationEmail = null,
+                                    verifiedVersion = it.verifiedVersion + 1)
+                            }
+                        } else {
+                            mutable.update { it.copy(error = failure) }
                         }
                     }
                 }
@@ -470,6 +456,26 @@ internal class AccountSettingsViewModel(
                 mutable.update { it.copy(checking = false) }
             }
         }
+    }
+
+    /**
+     * Writes the provider marker before the credential vault, so a settings-write
+     * failure can never leave a saved login without its source. Returns the error
+     * to surface, or null when both writes succeeded.
+     */
+    private suspend fun persistAcceptedLogin(
+        current: AccountUiState,
+        endpoint: SourceEndpoint,
+    ): AccountError? = try {
+        // Сервис пишем ДО хранилища: сбой записи настройки не должен
+        // оставить сохранённый вход (Oracle, находка 7).
+        gateway.setSourceProvider(current.provider)
+        gateway.save(current.email, current.password, endpoint)
+        null
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: Exception) {
+        AccountError.STORAGE
     }
 
     fun requestSignOut() {
@@ -593,6 +599,10 @@ private fun SourceEndpoint.userFolder(): String =
     java.net.URLDecoder.decode(rootFolder, Charsets.UTF_8.name()).trim('/')
 
 private fun AccountUiState.isBusyOrMissingEmail(): Boolean = busy || email.isBlank() || signOutFailed
+
+/** True only before login: an active/pinned account changes source via sign-out then sign-in. */
+private fun AccountUiState.allowsSourceEdit(): Boolean =
+    !loggedIn && !busy && !signOutFailed && reauthenticationEmail == null
 
 private fun AccountUiState.belongsToAnotherAccount(activeEmail: String?): Boolean =
     belongsToAnotherSignedInAccount(activeEmail) || belongsToAnotherReauthenticationAccount()

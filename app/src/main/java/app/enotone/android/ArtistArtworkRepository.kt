@@ -31,6 +31,7 @@ internal const val ARTIST_ARTWORK_DIRECTORY = "enotone-artist-artwork-v2"
  * the source/version identity, so a changed size/ETag/lastModified re-downloads
  * the master on the next view while network failures never become "no cover".
  */
+@Suppress("TooManyFunctions") // Один когезивный владелец диска+RAM+сети обложек исполнителей (ADR-0107).
 internal class ArtistArtworkRepository(
     context: Context,
     private val credentialsProvider: CredentialsProvider,
@@ -47,6 +48,7 @@ internal class ArtistArtworkRepository(
      * First-frame lookup for Compose. RAM only: never touches disk or the network.
      * A performer name with characters forbidden in file names tries both variants.
      */
+    @Suppress("ReturnCount") // Ранние return — читаемые guard-условия RAM-поиска.
     fun peekArtist(name: String?, sidePx: Int): Bitmap? {
         val side = sidePx.coerceIn(1, MAX_SIDE)
         for (key in app.enotone.library.ArtistCoverNames.registryKeys(name)) {
@@ -58,6 +60,7 @@ internal class ArtistArtworkRepository(
     }
 
     /** Local-only cache lookup. A miss never starts HTTP or creates a registry row. */
+    @Suppress("ReturnCount") // Ранние return — читаемые guard-условия локального поиска.
     suspend fun cachedArtistCover(name: String?, sidePx: Int): Bitmap? {
         val side = sidePx.coerceIn(1, MAX_SIDE)
         peekArtist(name, side)?.let { return it }
@@ -81,6 +84,7 @@ internal class ArtistArtworkRepository(
      * On-demand loading shared by UI and the background pass. Only definitive
      * absence becomes a negative checkpoint; auth/network failures are retried.
      */
+    @Suppress("ReturnCount") // Ранние return — читаемые guard-условия загрузки.
     suspend fun artistCover(name: String?, sidePx: Int): Bitmap? {
         val side = sidePx.coerceIn(1, MAX_SIDE)
         cachedArtistCover(name, side)?.let { return it }
@@ -183,6 +187,7 @@ internal class ArtistArtworkRepository(
     @VisibleForTesting
     internal fun clearMemoryForTest() = memoryCache.evictAll()
 
+    @Suppress("ReturnCount") // Ранние return — последовательные проверки RAM/референса/потока.
     private suspend fun cachedLocked(record: ArtistCoverRecord, side: Int): Bitmap? {
         val key = record.registryKey
         memoryCache.get(memoryKey(key, side))?.let { return it }
@@ -221,10 +226,11 @@ internal class ArtistArtworkRepository(
         }
     }
 
+    @Suppress("ReturnCount") // Ранние return — отказ по каждой причине без вложенности.
     private fun storeMaster(record: ArtistCoverRecord, bitmap: Bitmap) {
         if (!directory.exists() && !directory.mkdirs()) return
         val output = ByteArrayOutputStream()
-        if (!bitmap.compress(Bitmap.CompressFormat.WEBP, 88, output)) return
+        if (!bitmap.compress(Bitmap.CompressFormat.WEBP, WEBP_QUALITY, output)) return
         val encoded = output.toByteArray()
         if (encoded.size !in 1..MAX_DISK_FILE_BYTES) return
         try {
@@ -250,6 +256,7 @@ internal class ArtistArtworkRepository(
     }
 
     /** Returns the digest only when the reference still belongs to this registry version. */
+    @Suppress("ReturnCount") // Ранние return — валидация формата ссылки один за другим.
     private fun readReference(record: ArtistCoverRecord): Reference? {
         val ref = referenceFile(record.registryKey)
         if (!ref.isFile || ref.length() != REFERENCE_LENGTH) return null
@@ -296,6 +303,7 @@ internal class ArtistArtworkRepository(
     }
 
     /** Actual format is decided by the decoder, so a PNG named `.jpg` is accepted. */
+    @Suppress("ReturnCount") // Ранние return — проверки границ изображения до декодирования.
     private fun decodeValidated(
         bounds: BitmapFactory.Options,
         requestedSide: Int,
@@ -342,7 +350,8 @@ internal class ArtistArtworkRepository(
     private fun referenceFile(key: String) = File(directory, "ref-$key.txt")
     private fun masterFile(digest: String) = File(directory, "art-$digest.webp")
 
-    private fun lockFor(key: String) = sourceLocks[key.substring(0, 2).toInt(16) % sourceLocks.size]
+    private fun lockFor(key: String) =
+        sourceLocks[key.substring(0, LOCK_SHARD_HEX_CHARS).toInt(HEX_RADIX) % sourceLocks.size]
 
     private fun sha256(input: ByteArray): String =
         MessageDigest.getInstance("SHA-256").digest(input)
@@ -355,6 +364,9 @@ internal class ArtistArtworkRepository(
         const val MAX_DIMENSION = 8192
         const val MAX_PIXELS = 40_000_000L
         const val REFERENCE_LENGTH = 129L
+        const val WEBP_QUALITY = 88
+        const val LOCK_SHARD_HEX_CHARS = 2
+        const val HEX_RADIX = 16
         const val NO_ART_DIGEST = "0000000000000000000000000000000000000000000000000000000000000000"
         val SIDES = intArrayOf(96, 192, 512)
         val MIME_TYPES = setOf("image/jpeg", "image/png", "image/webp")
