@@ -46,9 +46,9 @@ object AccountIdentifier {
      */
     fun normalizedOrNull(raw: String): String? {
         val trimmed = raw.trim()
-        if (trimmed.isEmpty()) return null
-        if (trimmed.any { it == ':' || it.isWhitespace() || it.isISOControl() }) return null
-        return trimmed.lowercase(Locale.ROOT)
+        val valid = trimmed.isNotEmpty() &&
+            trimmed.none { it == ':' || it.isWhitespace() || it.isISOControl() }
+        return if (valid) trimmed.lowercase(Locale.ROOT) else null
     }
 
     fun isValid(raw: String): Boolean = normalizedOrNull(raw) != null
@@ -65,9 +65,11 @@ object AccountIdentifier {
      */
     fun accountKeySourceOrNull(raw: String): String? {
         val trimmed = raw.trim()
-        if (trimmed.isEmpty()) return null
-        if (trimmed.contains('@')) return trimmed.lowercase(Locale.ROOT)
-        return normalizedOrNull(trimmed)
+        return when {
+            trimmed.isEmpty() -> null
+            trimmed.contains('@') -> trimmed.lowercase(Locale.ROOT)
+            else -> normalizedOrNull(trimmed)
+        }
     }
 
     /** Как [accountKeySourceOrNull], но недопустимый ключ — это ошибка вызывающего. */

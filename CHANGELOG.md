@@ -1,5 +1,14 @@
 # CHANGELOG
 
+## DETEKT-CORE-SOURCES — 31 находка detekt в :core (Issue #326)
+
+Убраны пред-существующие находки detekt в `:core`, не входившие в baseline и делавшие `:core:detekt` красным на `main`. Четыре файла, поведение не менялось:
+- `CloudProvider` — `normalizedOrNull`/`accountKeySourceOrNull` переведены с ранних `return` на `when`/одно условие (ReturnCount).
+- `FlatLibraryWebDavClient` — код 404 вынесен в константу `HTTP_NOT_FOUND` (MagicNumber).
+- `WebDavImageDownloader` — `download`/`exchange` разложены на `knownOversize`/`openConnection`/`exchangeCatching`/`hasIdentityEncoding`/`bodyOutcome`; чтение тела вынесено в top-level `readBoundedBody`/`copyBounded` (LongMethod, CyclomaticComplexMethod, NestedBlockDepth, ReturnCount, LoopWithTooManyJumpStatements); тайм-ауты, размер буфера, границы ETag и control-символов вынесены в константы (MagicNumber, LongParameterList через удалённый неиспользуемый `maxBytes`); поправлено форматирование (SpacingAroundKeyword, SpacingBetweenDeclarationsWithComments).
+- `ArtistCoverListingParser` — решение по каждому `<d:response>` вынесено в `CoverEntryClassifier` (`EntryDecision`), `endElement`/`consume` разложены на короткие методы (CyclomaticComplexMethod, NestedBlockDepth, ComplexCondition, LongMethod); порты 443/80, control-граница и `{".", ".."}` — константы (MagicNumber); поправлено форматирование.
+Тесты `:core` (66) и `:data` зелёные; `ArtistCoverListingParserTest`, `CloudProviderTest`, `FlatLibraryWebDavClientTest` без изменений. Добавлен постоянный тест `WebDavImageDownloaderTest` (8 кейсов на MockWebServer: `Absent`/`TooLarge`/`Failed`/`Downloaded`, префлайт по размеру, `If-Match` только для strong ETag) — ранее у класса не было ни одного теста. Оставшийся долг detekt в `:app` (13 находок) — отдельная Issue. Issue [#326](https://github.com/metravolokos/enoTone-android/issues/326).
+
 ## DETEKT-ARTCOVER — 11 находок detekt в :data (Issue #325)
 
 Убраны пред-существующие находки detekt, пришедшие с PR #321 (ADR-0107): `:data:detekt` был красным на `main` (baseline их не содержал). `ArtistCoverNames.normalize/variants` — снижено число `return` (ReturnCount), маски и сдвиги нибблов вынесены в константы (MagicNumber); `ArtistCoverRegistry` — разбор строки реестра вынесен в отдельный top-level `ArtistCoverRegistryCodec` (снял `CyclomaticComplexMethod` у `read` и `LoopWithTooManyJumpStatements`), сравнение версий `sameVersion` разложено на короткие предикаты (`ReturnCount`, `CyclomaticComplexMethod`). Поведение не изменялось: `ArtistCoverRegistryTest` и `ArtistCoverNamesTest` прошли без правок. Оставшийся долг detekt в `:core` (31 находка, файлы PR #320/#321) — отдельная Issue. Issue [#325](https://github.com/metravolokos/enoTone-android/issues/325).

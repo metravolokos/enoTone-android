@@ -4,6 +4,7 @@ import app.enotone.android.SourceEndpoint
 import java.io.ByteArrayOutputStream
 import java.io.Closeable
 import java.io.IOException
+import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URI
 import java.net.URLDecoder
@@ -14,10 +15,13 @@ import java.util.Base64
 sealed interface ArtistCoverFetchResult {
     /** Definitive absence: the registry entry exists but the server returns 404. */
     data object Absent : ArtistCoverFetchResult
+
     /** The remote file or Content-Length exceeds the hard per-file limit. */
     data object TooLarge : ArtistCoverFetchResult
+
     /** Auth, network, redirect or any other failure: retryable, never a negative checkpoint. */
     data object Failed : ArtistCoverFetchResult
+
     class Downloaded(val bytes: ByteArray) : ArtistCoverFetchResult
 }
 
@@ -33,14 +37,12 @@ class WebDavImageDownloader(
     email: String,
     appPassword: String,
     private val etag: String? = null,
-    private val maxBytes: Long = DEFAULT_MAX_BYTES,
 ) : Closeable {
     private val target: URI
     private var credentials: ByteArray? = (email.trim() + ":" + appPassword)
         .toByteArray(StandardCharsets.UTF_8)
 
     init {
-        require(maxBytes in 1L..DEFAULT_MAX_BYTES) { "Invalid image byte limit" }
         require(email.isNotBlank() && appPassword.isNotBlank()) { "Missing credentials" }
         val root = URI(endpoint.rootUrl)
         val prefix = endpoint.rootPath + ARTIST_FOLDER + "/"
@@ -51,76 +53,87 @@ class WebDavImageDownloader(
             !part.contains("%5c", ignoreCase = true)) { "Invalid artist-cover path" }
         val name = URLDecoder.decode(part.replace("+", "%2B"), "UTF-8")
         require(name.isNotBlank() && name != "." && name != ".." &&
-            name.none { it == '/' || it == '\\' || it.code < 32 }) { "Invalid artist-cover name" }
+            name.none { it == '/' || it == '\\' || it.code < CONTROL_CHAR_LIMIT }) {
+            "Invalid artist-cover name"
+        }
         target = URI(root.scheme + "://" + root.rawAuthority + encodedPath)
         require(target.rawPath == encodedPath && target.query == null &&
             target.fragment == null && target.host == root.host) { "Invalid artist-cover path" }
     }
 
-    @Suppress("ReturnCount", "TooGenericExceptionCaught")
+    @Suppress("TooGenericExceptionCaught")
     fun download(): ArtistCoverFetchResult {
         val secret = credentials ?: return ArtistCoverFetchResult.Failed
-        if (fileSize != null) {
-            if (fileSize <= 0L) return ArtistCoverFetchResult.Failed
-            // A known oversize file is never requested.
-            if (fileSize > maxBytes) return ArtistCoverFetchResult.TooLarge
-        }
-        val auth = try {
-            "Basic " + Base64.getEncoder().encodeToString(secret)
-        } finally {
-            // Base64 output is a header value; the credential array is reused only here.
-        }
-        val conn = try { target.toURL().openConnection() as HttpURLConnection }
-        catch (_: Exception) { return ArtistCoverFetchResult.Failed }
-        try {
-            conn.instanceFollowRedirects = false
-            conn.requestMethod = "GET"
-            conn.connectTimeout = 8_000
-            conn.readTimeout = 10_000
-            conn.setRequestProperty("Authorization", auth)
-            conn.setRequestProperty("Accept-Encoding", "identity")
-            strongEtag(etag)?.let { conn.setRequestProperty("If-Match", it) }
-            val status = conn.responseCode
-            if (status == HttpURLConnection.HTTP_NOT_FOUND ||
-                status == HttpURLConnection.HTTP_GONE) {
-                return ArtistCoverFetchResult.Absent
-            }
-            if (status != HttpURLConnection.HTTP_OK) return ArtistCoverFetchResult.Failed
-            val encoding = conn.getHeaderField("Content-Encoding")
-            if (encoding != null && !encoding.equals("identity", ignoreCase = true)) {
-                return ArtistCoverFetchResult.Failed
-            }
-            val declared = conn.contentLengthLong
-            if (declared > maxBytes) return ArtistCoverFetchResult.TooLarge
-            val output = ByteArrayOutputStream()
-            var total = 0L
-            conn.inputStream.use { input ->
-                val buffer = ByteArray(16 * 1024)
-                while (true) {
-                    val count = input.read(buffer)
-                    if (count < 0) break
-                    if (count == 0) continue
-                    total += count
-                    if (total > maxBytes) {
-                        buffer.fill(0)
-                        output.reset()
-                        return ArtistCoverFetchResult.TooLarge
-                    }
-                    output.write(buffer, 0, count)
-                }
-                buffer.fill(0)
-            }
-            if (declared >= 0L && total != declared) return ArtistCoverFetchResult.Failed
-            if (total == 0L) return ArtistCoverFetchResult.Failed
-            return ArtistCoverFetchResult.Downloaded(output.toByteArray())
-        } catch (_: IOException) {
-            return ArtistCoverFetchResult.Failed
-        } catch (_: Exception) {
-            return ArtistCoverFetchResult.Failed
-        } finally {
-            conn.disconnect()
+        // A known non-positive or oversized file is decided before any request.
+        val preflight = knownOversize()
+        val conn = if (preflight == null) openConnection() else null
+        return when {
+            preflight != null -> preflight
+            conn == null -> ArtistCoverFetchResult.Failed
+            else -> exchangeCatching(conn, "Basic " + Base64.getEncoder().encodeToString(secret))
         }
     }
+
+    private fun knownOversize(): ArtistCoverFetchResult? = when {
+        fileSize == null -> null
+        fileSize <= 0L -> ArtistCoverFetchResult.Failed
+        fileSize > DEFAULT_MAX_BYTES -> ArtistCoverFetchResult.TooLarge
+        else -> null
+    }
+
+    private fun openConnection(): HttpURLConnection? = try {
+        target.toURL().openConnection() as HttpURLConnection
+    } catch (_: Exception) {
+        null
+    }
+
+    @Suppress("TooGenericExceptionCaught")
+    private fun exchangeCatching(conn: HttpURLConnection, auth: String): ArtistCoverFetchResult = try {
+        exchange(conn, auth)
+    } catch (_: IOException) {
+        ArtistCoverFetchResult.Failed
+    } catch (_: Exception) {
+        ArtistCoverFetchResult.Failed
+    } finally {
+        conn.disconnect()
+    }
+
+    private fun exchange(conn: HttpURLConnection, auth: String): ArtistCoverFetchResult {
+        conn.instanceFollowRedirects = false
+        conn.requestMethod = "GET"
+        conn.connectTimeout = CONNECT_TIMEOUT_MS
+        conn.readTimeout = READ_TIMEOUT_MS
+        conn.setRequestProperty("Authorization", auth)
+        conn.setRequestProperty("Accept-Encoding", "identity")
+        strongEtag(etag)?.let { conn.setRequestProperty("If-Match", it) }
+        val status = conn.responseCode
+        val declared = conn.contentLengthLong
+        return when {
+            status == HttpURLConnection.HTTP_NOT_FOUND || status == HttpURLConnection.HTTP_GONE ->
+                ArtistCoverFetchResult.Absent
+            status != HttpURLConnection.HTTP_OK -> ArtistCoverFetchResult.Failed
+            !hasIdentityEncoding(conn) -> ArtistCoverFetchResult.Failed
+            declared > DEFAULT_MAX_BYTES -> ArtistCoverFetchResult.TooLarge
+            else -> bodyOutcome(conn, declared)
+        }
+    }
+
+    private fun hasIdentityEncoding(conn: HttpURLConnection): Boolean {
+        val encoding = conn.getHeaderField("Content-Encoding") ?: return true
+        return encoding.equals("identity", ignoreCase = true)
+    }
+
+    private fun bodyOutcome(conn: HttpURLConnection, declared: Long): ArtistCoverFetchResult =
+        when (val body = readBoundedBody(conn.inputStream)) {
+            DownloaderBodyOutcome.TooLarge -> ArtistCoverFetchResult.TooLarge
+            DownloaderBodyOutcome.Failed -> ArtistCoverFetchResult.Failed
+            is DownloaderBodyOutcome.Ok ->
+                if (body.total == 0L || (declared >= 0L && body.total != declared)) {
+                    ArtistCoverFetchResult.Failed
+                } else {
+                    ArtistCoverFetchResult.Downloaded(body.bytes)
+                }
+        }
 
     override fun close() {
         credentials?.fill(0)
@@ -129,15 +142,59 @@ class WebDavImageDownloader(
 
     private fun strongEtag(value: String?): String? {
         val trimmed = value?.trim() ?: return null
-        if (trimmed.length !in 2..256 || !trimmed.startsWith('"') || !trimmed.endsWith('"')) {
-            return null
-        }
-        if (trimmed.drop(1).dropLast(1).any { it.code !in 32..126 }) return null
-        return trimmed
+        val quoted = trimmed.length in ETAG_MIN_CHARS..ETAG_MAX_CHARS &&
+            trimmed.startsWith('"') && trimmed.endsWith('"')
+        val printable = trimmed.drop(1).dropLast(1).all { it.code in ETAG_PRINTABLE_ASCII }
+        return if (quoted && printable) trimmed else null
     }
 
     private companion object {
         const val DEFAULT_MAX_BYTES = 16L * 1024 * 1024
         const val ARTIST_FOLDER = "ArtistCover"
+        const val CONNECT_TIMEOUT_MS = 8_000
+        const val READ_TIMEOUT_MS = 10_000
+        const val ETAG_MIN_CHARS = 2
+        const val ETAG_MAX_CHARS = 256
+        const val CONTROL_CHAR_LIMIT = 32
+        val ETAG_PRINTABLE_ASCII = 32..126
     }
+}
+
+/** Bounded copy used by [WebDavImageDownloader]: caps memory and nulls the buffer. */
+private const val IMAGE_MAX_BYTES = 16L * 1024 * 1024
+private const val IMAGE_READ_BUFFER_BYTES = 16 * 1024
+
+private fun readBoundedBody(input: InputStream): DownloaderBodyOutcome = try {
+    val output = ByteArrayOutputStream()
+    input.use { stream ->
+        val total = copyBounded(stream, output)
+        if (total == null) DownloaderBodyOutcome.TooLarge
+        else DownloaderBodyOutcome.Ok(output.toByteArray(), total)
+    }
+} catch (_: Exception) {
+    DownloaderBodyOutcome.Failed
+}
+
+/** Copies at most [IMAGE_MAX_BYTES]; null means the hard cap was exceeded. */
+private fun copyBounded(input: InputStream, output: ByteArrayOutputStream): Long? {
+    val buffer = ByteArray(IMAGE_READ_BUFFER_BYTES)
+    var total = 0L
+    try {
+        while (true) {
+            val count = input.read(buffer)
+            if (count < 0) return total
+            if (count == 0) continue
+            total += count
+            if (total > IMAGE_MAX_BYTES) return null
+            output.write(buffer, 0, count)
+        }
+    } finally {
+        buffer.fill(0)
+    }
+}
+
+private sealed interface DownloaderBodyOutcome {
+    data class Ok(val bytes: ByteArray, val total: Long) : DownloaderBodyOutcome
+    data object TooLarge : DownloaderBodyOutcome
+    data object Failed : DownloaderBodyOutcome
 }
