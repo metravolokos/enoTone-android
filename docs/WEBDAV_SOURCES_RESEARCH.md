@@ -1,7 +1,7 @@
 # Исследование: расширение источников музыки (папка Cloud.Mail.ru, альтернативные WebDAV, локальные файлы)
 
-> **Статус:** исследование + принятое решение [ADR-0106](DECISIONS/ADR-0106-source-endpoint-model.md) (Вариант 1, 2026-11-28). Фаза A1 (настраиваемая папка Mail.ru, [Issue #313](https://github.com/metravolokos/enoTone-android/issues/313)) слита в [PR #316](https://github.com/metravolokos/enoTone-android/pull/316); фаза B (Яндекс.Диск) — в [PR #320](https://github.com/metravolokos/enoTone-android/pull/320). Открытый follow-up A1 — [Issue #317](https://github.com/metravolokos/enoTone-android/issues/317).
-> **Срез:** `main` `bfd1452b` (2026-11-30).
+> **Статус:** исследование + принятое решение [ADR-0106](DECISIONS/ADR-0106-source-endpoint-model.md) (Вариант 1, 2026-11-28). Фаза A1 (настраиваемая папка Mail.ru, [Issue #313](https://github.com/metravolokos/enoTone-android/issues/313)) слита в [PR #316](https://github.com/metravolokos/enoTone-android/pull/316); фаза B (Яндекс.Диск) — в [PR #320](https://github.com/metravolokos/enoTone-android/pull/320). Follow-up A1 — [Issue #317](https://github.com/metravolokos/enoTone-android/issues/317) — закрыт в [PR #331](https://github.com/metravolokos/enoTone-android/pull/331).
+> **Срез:** `main` `2cd05a93` (2026-12-01).
 > **Связанные решения и требования:** [R-6.1b](archive/REQUIREMENTS.md) (настраиваемый корневой путь, ❌), [R-4.2](archive/REQUIREMENTS.md) (`MusicSource`, ❌), [R-3.4](archive/REQUIREMENTS.md) (три HTTP-стека), [ADR-0003](DECISIONS/ADR-0003-webdav.md), [ADR-0010](DECISIONS/ADR-0010-sources.md), [ADR-0014](DECISIONS/ADR-0014-flat-listing.md), [ADR-0018](DECISIONS/ADR-0018-webdav-range-one-file.md), [ADR-0031](DECISIONS/ADR-0031-media3-one-track-playback.md), [ADR-0080](DECISIONS/ADR-0080-permanent-login-sign-out.md).
 > **Смета провайдеров:** см. §5; **протокол проверки провайдера перед поддержкой** — §6.
 
@@ -217,7 +217,7 @@
 - Смена папки/источника — только через выход и повторный вход; при живом входе поле папки недоступно.
 
 **Порядок работы исполнителя (по WORKFLOW §5):**
-1. Фаза A1 завершена (#313 → PR #316); открытый follow-up A1 — [Issue #317](https://github.com/metravolokos/enoTone-android/issues/317) (старые keyed `LibraryViewModel` при смене папки). Следующие шаги — фазы C (локальные файлы/SAF) и D (объединение источников), выносятся в Issues по мере готовности предпосылок. Ветка `<type>/sources-...` от свежего `main`; атомарный захват по WORKFLOW §5 (создание ветки через `POST /git/refs`, не `git push`), после метки `state:ready` и приоритета от владельца.
+1. Фаза A1 завершена (#313 → PR #316); follow-up A1 — [Issue #317](https://github.com/metravolokos/enoTone-android/issues/317) (старые keyed `LibraryViewModel` при смене папки) — закрыт в [PR #331](https://github.com/metravolokos/enoTone-android/pull/331). Следующие шаги — фазы C (локальные файлы/SAF) и D (объединение источников), выносятся в Issues по мере готовности предпосылок. Ветка `<type>/sources-...` от свежего `main`; атомарный захват по WORKFLOW §5 (создание ветки через `POST /git/refs`, не `git push`), после метки `state:ready` и приоритета от владельца.
 2. Прочитать: ADR-0106, это исследование, ADR-0080 (порядок выхода), ADR-0014/0015 (flat-листинг), ADR-0018/0031 (Range/воспроизведение), `docs/MODULE_MAP.md`.
 3. Точки входа в код — исследование §2.1 (7 сторожей) и §2.2 (что уже настраиваемо). Правки — маленькими PR; Scope не расширять.
 4. Поведенческие тесты вместо строковых контрактов (AUDIT_PROTOCOL §88-89). `tools/mock_webdav.py` параметризовать.

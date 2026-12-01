@@ -2,7 +2,7 @@
 
 **enoTone** — нативный Android-аудиоплеер на Kotlin и Jetpack Compose для личной музыки из Cloud.Mail.ru или Яндекс.Диска через HTTPS WebDAV. Папка источника задаётся пользователем (по умолчанию Mail.ru `/AllMusic`). Приложение не зависит от Google Play Services и Firebase, работает на смартфонах без сервисов Google. Старый Flutter-прототип не используется.
 
-**Срез: 30 ноября 2026, `main` `bfd1452bc90a095e333b7890ef3ee88970445b15`, версия приложения `0.6.2`.** Проект в разработке, это не публичный релиз. Оперативные факты — [STATUS](docs/STATUS.md), известные ограничения — [KNOWN_ISSUES](docs/KNOWN_ISSUES.md), план — [ROADMAP](docs/ROADMAP.md).
+**Срез: 1 декабря 2026, `main` `2cd05a933bf98832d1a4334c9d0f8494c8666661`, версия приложения `0.6.2`.** Проект в разработке, это не публичный релиз. Оперативные факты — [STATUS](docs/STATUS.md), известные ограничения — [KNOWN_ISSUES](docs/KNOWN_ISSUES.md), план — [ROADMAP](docs/ROADMAP.md).
 
 ## Реализовано в `main`
 

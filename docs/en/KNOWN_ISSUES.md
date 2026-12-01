@@ -1,8 +1,8 @@
 # KNOWN ISSUES — current defects and limitations
 
-> **Translated from:** `docs/KNOWN_ISSUES.md` at `main` `bfd1452b`, 2026-11-30. Russian is canonical: if they disagree, Russian wins.
+> **Translated from:** `docs/KNOWN_ISSUES.md` at `main` `2cd05a93`, 2026-12-01. Russian is canonical: if they disagree, Russian wins.
 
-**Snapshot:** 2026-11-30 · version `0.6.2` · `main` `bfd1452b`. Acceptance is by automated checks ([ADR-0104](https://github.com/metravolokos/enoTone-android/blob/main/docs/DECISIONS/ADR-0104-auto-acceptance.md)). A defect found on a device becomes a separate Issue labelled `bug`.
+**Snapshot:** 2026-12-01 · version `0.6.2` · `main` `2cd05a93`. Acceptance is by automated checks ([ADR-0104](https://github.com/metravolokos/enoTone-android/blob/main/docs/DECISIONS/ADR-0104-auto-acceptance.md)). A defect found on a device becomes a separate Issue labelled `bug`.
 
 Only defects confirmed on the current code belong here. Findings that need an owner decision or a new ADR are tracked in Issues, not in this list.
 
@@ -42,7 +42,6 @@ Only defects confirmed on the current code belong here. Findings that need an ow
 | Problem | Plan |
 |---|---|
 | `artworkJob` can be cancelled by a repeated `refreshArtwork()` while `selecting` holds `LOADING`; a transition to `PLAYING` without a `trackId` change does not restart artwork loading | Measurement and a test before fixing |
-| `rememberLibraryViewModel` keys the ViewModel on `(email, password, endpoint)`: when the folder changes (sign-out → sign-in with the same credentials but a different endpoint) the old instance stays in the Activity `ViewModelStore` until the Activity is destroyed | [#317](https://github.com/metravolokos/enoTone-android/issues/317): a single active VM or explicit clearing of the old key; cover with a lifecycle test |
 | Installing the APK outside an app store triggers a generic "threat detected" warning from the installer on some vendor ROMs (first seen on `0.6.0-preview.429`). This is a general warning for apps outside the store; permissions and libraries have been checked, there are no third-party SDKs | Tap "Install"; the only way to remove the warning is publishing to AppGallery / F-Droid — see OPEN_QUESTIONS |
 | Compose BOM `2026.11.01` (Compose 1.13) requires compileSdk `37.1`; waiting for publication and an owner decision | Stay on the published stable BOM `2026.09.00`; do not change compileSdk without an owner decision |
 | The older `tools/test_*_contract.py` checked source text instead of behaviour | **Removed** 2026-11-28 together with Roborazzi; behaviour is covered by JUnit/Robolectric/Compose UI. Do not add new text contracts |
