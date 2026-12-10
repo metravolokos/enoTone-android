@@ -1,7 +1,7 @@
 
 # Архитектура enoTone Android
 
-**Фактический срез:** 2026-12-01 · `main` `2cd05a933bf98832d1a4334c9d0f8494c8666661` · версия `0.6.2`. Структура сверена с `settings.gradle.kts` и `app/build.gradle.kts`; детали контрактов — [MODULE_MAP](MODULE_MAP.md), [CURRENT_DECISIONS](CURRENT_DECISIONS.md), [индекс ADR](DECISIONS/README.md). Тулчейн — Gradle 9.9.1 / AGP 9.5.1 / compileSdk 37 ([ADR-0100](DECISIONS/ADR-0100-gradle9-agp9-compilesdk37.md)).
+**Фактический срез:** 2026-12-11 · `main` `9286c575f9f00dc98d6d6b4d08aeb0b21c7df8d2` · версия `0.6.2`. Структура сверена с `settings.gradle.kts` и `app/build.gradle.kts`; детали контрактов — [MODULE_MAP](MODULE_MAP.md), [CURRENT_DECISIONS](CURRENT_DECISIONS.md), [индекс ADR](DECISIONS/README.md). Тулчейн — Gradle 9.9.1 / AGP 9.5.1 / compileSdk 37 ([ADR-0100](DECISIONS/ADR-0100-gradle9-agp9-compilesdk37.md)).
 
 ## Общая схема
 

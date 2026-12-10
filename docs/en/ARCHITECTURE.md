@@ -1,6 +1,6 @@
 # Architecture — enoTone Android
 
-> **Translated from:** `docs/ARCHITECTURE.md` at `main` `2cd05a93`, 2026-12-01.
+> **Translated from:** `docs/ARCHITECTURE.md` at `main` `9286c575`, 2026-12-11.
 > The Russian document is canonical. If they disagree, Russian wins.
 
 ## Overview

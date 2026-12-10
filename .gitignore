@@ -15,3 +15,5 @@ __pycache__/
 *.pyc
 # dev-flow pipeline state (plans, drafts, evidence run logs) — never part of a commit.
 .devflow/
+# AgentTeams team state (team.json, mailboxes, archive) — runtime data, not source.
+.agent-teams/

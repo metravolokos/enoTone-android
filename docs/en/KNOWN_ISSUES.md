@@ -1,8 +1,8 @@
 # KNOWN ISSUES — current defects and limitations
 
-> **Translated from:** `docs/KNOWN_ISSUES.md` at `main` `2cd05a93`, 2026-12-01. Russian is canonical: if they disagree, Russian wins.
+> **Translated from:** `docs/KNOWN_ISSUES.md` at `main` `9286c575`, 2026-12-11. Russian is canonical: if they disagree, Russian wins.
 
-**Snapshot:** 2026-12-01 · version `0.6.2` · `main` `2cd05a93`. Acceptance is by automated checks ([ADR-0104](https://github.com/metravolokos/enoTone-android/blob/main/docs/DECISIONS/ADR-0104-auto-acceptance.md)). A defect found on a device becomes a separate Issue labelled `bug`.
+**Snapshot:** 2026-12-11 · version `0.6.2` · `main` `9286c575`. Acceptance is by automated checks ([ADR-0104](https://github.com/metravolokos/enoTone-android/blob/main/docs/DECISIONS/ADR-0104-auto-acceptance.md)). A defect found on a device becomes a separate Issue labelled `bug`.
 
 Only defects confirmed on the current code belong here. Findings that need an owner decision or a new ADR are tracked in Issues, not in this list.
 
