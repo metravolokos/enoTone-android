@@ -2,13 +2,13 @@
 
 Предварительный набор зависимостей и их лицензий. **Не заменяет** полный SPDX-аудит перед публикацией релиза.
 
-Актуально на 2026-11-22, `main` `0f5e9881`, версия `0.6.2`. Версии сверены с `gradle/libs.versions.toml`.
+Актуально на 2026-12-10, версия `0.6.2`. Версии сверены с `gradle/libs.versions.toml`.
 
 ## Runtime — входит в APK
 
 | Компонент | Версия | Лицензия |
 |---|---|---|
-| Kotlin | 2.4.21 | Apache 2.0 |
+| Kotlin | 2.5.0 | Apache 2.0 |
 | AndroidX Activity / Lifecycle | 1.13.0 / 2.9.4 | Apache 2.0 |
 | Jetpack Compose (BOM) | `2026.09.00` | Apache 2.0 |
 | Media3 (ExoPlayer, MediaSession) | 1.11.1 | Apache 2.0 |
@@ -27,7 +27,7 @@
 |---|---|---|
 | Android Gradle Plugin | 9.5.1 | Apache 2.0 |
 | Gradle Wrapper | 9.9.1 | Apache 2.0 |
-| KSP | 2.3.13 | Apache 2.0 |
+| KSP | 2.3.15 | Apache 2.0 |
 | detekt + ktlint (detekt-formatting) | 1.23.8 | Apache 2.0 |
 | Robolectric | 4.17 | Apache 2.0 |
 | AndroidX Test Espresso | 3.5.1 | Apache 2.0 |

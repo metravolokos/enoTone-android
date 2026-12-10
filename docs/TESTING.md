@@ -4,7 +4,7 @@
 
 ## 1. Автоматические проверки (CI, `.github/workflows/ci.yml`)
 
-Тулчейн: **Gradle 9.9.1** (дистрибутив и SHA-256 проверяются в CI и в `distributionSha256Sum`), **AGP 9.5.1** со встроенным Kotlin 2.4.21 (плагин `org.jetbrains.kotlin.android` не применяется), **compileSdk 37** (`platforms;android-37.0`, `build-tools;36.0.0`). `targetSdk 36` и `minSdk 26` не менялись. KSP 2.3.13, Room 2.8.5, detekt 1.23.8.
+Тулчейн: **Gradle 9.9.1** (дистрибутив и SHA-256 проверяются в CI и в `distributionSha256Sum`), **AGP 9.5.1** со встроенным Kotlin 2.5.0 (плагин `org.jetbrains.kotlin.android` не применяется), **compileSdk 37** (`platforms;android-37.0`, `build-tools;36.0.0`). `targetSdk 36` и `minSdk 26` не менялись. KSP 2.3.15, Room 2.8.5, detekt 1.23.8.
 
 Обязательный прогон PR (блокирующий):
 

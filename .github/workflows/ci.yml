@@ -84,6 +84,7 @@ jobs:
           case "$version" in
             2.3.10) expected="ac6a182785345380b5db5085dbeea3f5f0e925e2e100e54ab059b5787d4f6e40" ;;
             2.4.21) expected="ef19419c765e7ac8404465fa026ca8fc4dbb8a822de0fc79aa53c8dce29f1d02" ;;
+            2.5.0) expected="16f389272d6bfd2a02dde9b2f5b99048de8a55ffa03877accb45ec46fba15b81" ;;
             *)
               echo "::error::No SHA-256 pin for kotlin-compiler-embeddable $version (ADR-0098); add it to the case block in .github/workflows/ci.yml"
               exit 1

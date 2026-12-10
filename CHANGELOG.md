@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## KOTLIN-250 — Kotlin 2.5.0 и KSP 2.3.15 вместе с пином компилятора (закрывает Dependabot #333)
+
+Kotlin 2.4.21 → **2.5.0**, KSP 2.3.13 → **2.3.15** одной поставкой: версия KSP привязана к Kotlin, и `.github/dependabot.yml:14-17` уже объявляет их общей группой. В `.github/workflows/ci.yml` добавлен обязательный SHA-256 пин `kotlin-compiler-embeddable` 2.5.0 (`16f38927…5b81`, ADR-0098) — без него PR #333 падал на шаге проверки компилятора; документация о текущем тулчейне приведена в соответствие, поведение приложения не менялось.
+
 ## DOCS-SYNC — оперативные срезы и зеркала `docs/en` приведены к `main` `2cd05a93`
 
 `tools/update_doc_snapshots.py` поднял срезы `STATUS`, `ROADMAP`, `KNOWN_ISSUES`, `ARCHITECTURE` и индекса ADR до `2cd05a93` (2026-12-01); вручную обновлены `CURRENT_DECISIONS` (у него другой формат строки, скрипт её не видит), `QUEUE` (3 открытые задачи, #311 и #317 закрыты), `WEBDAV_SOURCES_RESEARCH`, `DESIGN_PLAN` и корневой `README`. В `docs/en` синхронизированы `STATUS`, `KNOWN_ISSUES`, `QUEUE` и `ARCHITECTURE`; заодно исправлены устаревшие «272 строки» на 285 в `en/STATUS` и `en/README`. `en/TESTING` и `en/MODULE_MAP` остались на `bfd1452b`: их русские источники не менялись с прошлого docs-sync (#323). Изменений кода нет.
