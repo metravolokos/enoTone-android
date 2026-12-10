@@ -21,7 +21,7 @@ Blocking on every PR:
 
 Informational (`continue-on-error: true`): `detekt`. Release APK build (R-A1/R-A2: R8 minification and resource shrinking) runs only on `main` or manual dispatch. `lintDebug` is blocking.
 
-**Toolchain:** Gradle 9.9.1, AGP 9.5.1 with built-in Kotlin 2.4.21, compileSdk 37, targetSdk 36, minSdk 26.
+**Toolchain:** Gradle 9.9.1, AGP 9.5.1 with built-in Kotlin 2.5.0, compileSdk 37, targetSdk 36, minSdk 26.
 
 ## 2. Acceptance model
 
