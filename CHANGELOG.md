@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## DOCS-SNAPSHOT — оперативные срезы подняты до `main` `9286c575`
+
+Шапки `STATUS`, `KNOWN_ISSUES`, `ROADMAP`, `ARCHITECTURE`, `CURRENT_DECISIONS`, индекса ADR, `archive/QUEUE`, `WEBDAV_SOURCES_RESEARCH` и четырёх зеркал `docs/en` (`STATUS`, `KNOWN_ISSUES`, `QUEUE`, `ARCHITECTURE` — у остальных документов зеркал нет) получили срез `2026-12-11` / `9286c575` вместо `2026-12-01` / `2cd05a93` — прошлый срез отстал на три слияния (#332, #334, #335). В `STATUS.md` исправлено ложное утверждение: открыты Dependabot `#278–#281`, а `#277` закрыт переходом на Kotlin 2.5.0 / KSP 2.3.15. В `tools/update_doc_snapshots.py` запись ведётся с `newline="\n"`: прежний `write_text()` на Windows превращал весь файл в CRLF, что расходилось с `* text=auto eol=lf` из `.gitattributes`. Изменений кода и поведения нет.
+
 ## KOTLIN-250 — Kotlin 2.5.0 и KSP 2.3.15 вместе с пином компилятора (закрывает Dependabot #333)
 
 Kotlin 2.4.21 → **2.5.0**, KSP 2.3.13 → **2.3.15** одной поставкой: версия KSP привязана к Kotlin, и `.github/dependabot.yml:14-17` уже объявляет их общей группой. В `.github/workflows/ci.yml` добавлен обязательный SHA-256 пин `kotlin-compiler-embeddable` 2.5.0 (`16f38927…5b81`, ADR-0098) — без него PR #333 падал на шаге проверки компилятора; документация о текущем тулчейне приведена в соответствие, поведение приложения не менялось.

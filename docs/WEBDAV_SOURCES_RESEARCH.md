@@ -1,7 +1,7 @@
 # Исследование: расширение источников музыки (папка Cloud.Mail.ru, альтернативные WebDAV, локальные файлы)
 
 > **Статус:** исследование + принятое решение [ADR-0106](DECISIONS/ADR-0106-source-endpoint-model.md) (Вариант 1, 2026-11-28). Фаза A1 (настраиваемая папка Mail.ru, [Issue #313](https://github.com/metravolokos/enoTone-android/issues/313)) слита в [PR #316](https://github.com/metravolokos/enoTone-android/pull/316); фаза B (Яндекс.Диск) — в [PR #320](https://github.com/metravolokos/enoTone-android/pull/320). Follow-up A1 — [Issue #317](https://github.com/metravolokos/enoTone-android/issues/317) — закрыт в [PR #331](https://github.com/metravolokos/enoTone-android/pull/331).
-> **Срез:** `main` `2cd05a93` (2026-12-01).
+> **Срез:** `main` `9286c575` (2026-12-11).
 > **Связанные решения и требования:** [R-6.1b](archive/REQUIREMENTS.md) (настраиваемый корневой путь, ❌), [R-4.2](archive/REQUIREMENTS.md) (`MusicSource`, ❌), [R-3.4](archive/REQUIREMENTS.md) (три HTTP-стека), [ADR-0003](DECISIONS/ADR-0003-webdav.md), [ADR-0010](DECISIONS/ADR-0010-sources.md), [ADR-0014](DECISIONS/ADR-0014-flat-listing.md), [ADR-0018](DECISIONS/ADR-0018-webdav-range-one-file.md), [ADR-0031](DECISIONS/ADR-0031-media3-one-track-playback.md), [ADR-0080](DECISIONS/ADR-0080-permanent-login-sign-out.md).
 > **Смета провайдеров:** см. §5; **протокол проверки провайдера перед поддержкой** — §6.
 

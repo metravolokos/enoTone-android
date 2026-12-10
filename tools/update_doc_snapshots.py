@@ -81,7 +81,7 @@ def main() -> int:
         if dry:
             print(f"  {relative}: срез обновится -> {full_sha[:8]} / {today}")
             continue
-        path.write_text(head + separator + tail, encoding="utf-8")
+        path.write_text(head + separator + tail, encoding="utf-8", newline="\n")
         print(f"  {relative}: обновлён -> {full_sha[:8]} / {today}")
     return 0
 

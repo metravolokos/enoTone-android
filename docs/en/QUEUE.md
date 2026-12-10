@@ -1,6 +1,6 @@
 # Work queue — the single order of work
 
-> **Translated from:** `docs/archive/QUEUE.md` at `main` `2cd05a93`, 2026-12-01. Russian is canonical.
+> **Translated from:** `docs/archive/QUEUE.md` at `main` `9286c575`, 2026-12-11. Russian is canonical.
 > **Single source of ordering.** If an Issue, ROADMAP or chat contradicts this file, this file wins.
 
 ## How to read it

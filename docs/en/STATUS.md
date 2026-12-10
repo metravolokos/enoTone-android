@@ -1,11 +1,11 @@
 # STATUS — current state
 
-> **Translated from:** `docs/STATUS.md` at `main` `2cd05a93`, 2026-12-01. Russian is canonical.
+> **Translated from:** `docs/STATUS.md` at `main` `9286c575`, 2026-12-11. Russian is canonical.
 > **Order of work: [QUEUE](QUEUE.md)** — it takes precedence over any list elsewhere.
 
 A short snapshot, not a journal and not a task queue. History — [CHANGELOG](https://github.com/metravolokos/enoTone-android/blob/main/CHANGELOG.md); task status — GitHub Issues per [WORKFLOW](WORKFLOW.md); known limitations — [KNOWN_ISSUES](KNOWN_ISSUES.md); decisions — `docs/CURRENT_DECISIONS.md` (Russian).
 
-**Snapshot:** 2026-12-01 · `main` `2cd05a93` · version `0.6.2`.
+**Snapshot:** 2026-12-11 · `main` `9286c575` · version `0.6.2`.
 
 ## Implemented in `main`
 
