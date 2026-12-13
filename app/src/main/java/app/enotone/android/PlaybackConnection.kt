@@ -277,15 +277,47 @@ internal class AndroidPlaybackConnection(
         }
     }
 
+    /**
+     * Drops the current binding and reports whether it is actually gone.
+     *
+     * `bound` must describe the real binding state, not the hope that an `unbindService` call
+     * happened: a swallowed exception used to leave `bound` false while the system still held
+     * the registration, so the next `bindService` failed and `connect()` returned early on the
+     * live ticker — the UI stayed disconnected forever (#258 in reverse). Returning the result
+     * lets callers decide between "no binding existed" (safe to clear) and "unbind failed"
+     * (keep the state honest and retry later).
+     */
+    private fun dropBinding(): Boolean {
+        if (!bound) return true
+        return try {
+            context.unbindService(connection)
+            bound = false
+            service = null
+            true
+        } catch (failure: IllegalStateException) {
+            // The binding is still registered: keep `bound` true so the next reconnect does
+            // not lie about being unbound and does not skip the bind step. The original
+            // failure is intentionally not rethrown — reattach()/rebind()/disconnect() only
+            // need the boolean result to decide whether to retry; the exception carries no
+            // recoverable information at this call site.
+            false
+        }
+    }
+
     /** Re-establishes a lost binding without dropping the ticker or the UI snapshot. */
     private fun reattach(): Boolean {
         if (!bound) return false
-        runCatching { context.unbindService(connection) }
-        bound = false
-        service = null
+        dropBinding()
         bindNow()
         return bound
     }
+
+    /**
+     * Test-only seam: drives the same `dropBinding` + `bindNow` path `reattach` uses after a
+     * service death, without needing a real `onServiceDisconnected`. Kept off the production
+     * surface — `internal` in the same module, never called from app code.
+     */
+    internal fun reattachForced(): Boolean = reattach()
 
     /**
      * Binds again when there is nothing to unbind, e.g. after bindService returned false or
@@ -300,14 +332,13 @@ internal class AndroidPlaybackConnection(
     private fun rebind() {
         ticker?.cancel()
         ticker = null
-        runCatching { context.unbindService(connection) }
-        bound = false
+        dropBinding()
         connect()
     }
 
     override fun connect() {
-        if (bound || ticker != null) return
-        bindNow()
+        if (ticker != null) return
+        if (!bound) bindNow()
         ticker = scope.launch {
             while (isActive) {
                 publish()
@@ -360,8 +391,15 @@ internal class AndroidPlaybackConnection(
         connectAttempts = 0
         nowPlayingVisible = false
         service?.player?.removeListener(listener)
-        if (bound) runCatching { context.unbindService(connection) }
-        bound = false
+        if (dropBinding()) {
+            // The binding is actually gone: the caller may reconnect from a clean state.
+            bound = false
+        }
+        // When unbind failed the system may still hold the registration, so `bound` stays true
+        // and a later connect() must not skip bindNow(). The ticker must still die here:
+        // connect() returns early on a live ticker, and leaving it running would skip the bind.
+        ticker?.cancel()
+        ticker = null
         service = null
         // The container is process-scoped; future ViewModels can reconnect.
         mutable.value = PlaybackSnapshot()
